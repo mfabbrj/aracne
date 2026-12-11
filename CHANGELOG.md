@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.8.1] — 2026-12-11
+
+### Added
+- Settings → About: app version and build, author, link to www.manuelfabbri.it and licence.
+
+### Changed
+- Silk trails last a little over a minute instead of four, and fade out gradually once the spider is back on its web or in its den.
+
+### Aggiunto
+- Impostazioni → Informazioni: versione e build dell'app, autore, link a www.manuelfabbri.it e licenza.
+
+### Modificato
+- I fili di seta durano poco più di un minuto invece di quattro, e svaniscono gradualmente quando il ragno torna sulla sua tela o nella tana.
+
 ## [1.8.0] — 2026-12-11
 
 ### Added

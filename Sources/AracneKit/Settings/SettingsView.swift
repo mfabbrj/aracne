@@ -30,7 +30,7 @@ struct SettingsView: View {
     private var confirmErase: Bool { get { _confirmErase.wrappedValue } nonmutating set { _confirmErase.wrappedValue = newValue } }
 
     enum Pane: String, CaseIterable, Identifiable {
-        case general, appearance, behavior, interaction, animation, audio, privacy, performance, notifications
+        case general, appearance, behavior, interaction, animation, audio, privacy, performance, notifications, about
         var id: String { rawValue }
         var title: String {
             switch self {
@@ -43,6 +43,7 @@ struct SettingsView: View {
             case .privacy: return "Privacy"
             case .performance: return tr("Prestazioni", "Performance")
             case .notifications: return tr("Notifiche", "Notifications")
+            case .about: return tr("Informazioni", "About")
             }
         }
         var symbol: String {
@@ -56,6 +57,7 @@ struct SettingsView: View {
             case .privacy: return "hand.raised"
             case .performance: return "bolt"
             case .notifications: return "bell"
+            case .about: return "info.circle"
             }
         }
     }
@@ -111,6 +113,7 @@ struct SettingsView: View {
         case .privacy: privacy
         case .performance: performance
         case .notifications: notifications
+        case .about: about
         }
     }
 
@@ -321,6 +324,35 @@ struct SettingsView: View {
                 Toggle(tr("Muta completata", "Molt completed"), isOn: model.binding(\.notifyMolt)).disabled(!model.settings.notificationsEnabled)
                 Toggle(tr("Nuova specie catturata", "New species caught"), isOn: model.binding(\.notifyNewSpecies)).disabled(!model.settings.notificationsEnabled)
                 Toggle(tr("Ha molta fame", "Very hungry"), isOn: model.binding(\.notifyHunger)).disabled(!model.settings.notificationsEnabled)
+            }
+        }
+    }
+
+    private var about: some View {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "dev"
+        let build = info?["CFBundleVersion"] as? String ?? "—"
+        return page {
+            Section {
+                HStack(spacing: 16) {
+                    Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 72, height: 72)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Aracne").font(.title.weight(.semibold))
+                        Text(tr("Versione \(version) (build \(build))", "Version \(version) (build \(build))"))
+                            .foregroundStyle(.secondary).textSelection(.enabled)
+                    }
+                }
+                .padding(.vertical, 6)
+            }
+            Section(tr("Autore", "Author")) {
+                LabeledContent(tr("Creato da", "Made by"), value: "Manuel Fabbri")
+                LabeledContent(tr("Sito", "Website")) {
+                    Link("www.manuelfabbri.it", destination: URL(string: "https://www.manuelfabbri.it")!)
+                }
+            }
+            Section {
+                Text(tr("© 2026 Manuel Fabbri. Software libero distribuito con licenza GNU GPL v3.", "© 2026 Manuel Fabbri. Free software released under the GNU GPL v3."))
+                    .font(.callout).foregroundStyle(.secondary)
             }
         }
     }

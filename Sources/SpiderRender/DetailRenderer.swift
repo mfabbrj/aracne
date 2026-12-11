@@ -117,7 +117,7 @@ public enum DetailRenderer {
         for p in trail {
             if let q = prev, p.joined {
                 let age = now - p.t
-                let k = age < 80 ? 0 : age < 160 ? 1 : 2
+                let k = age < 25 ? 0 : age < 50 ? 1 : 2
                 paths[k].move(to: CGPoint(x: q.p.x - origin.x, y: q.p.y - origin.y))
                 paths[k].addLine(to: CGPoint(x: p.p.x - origin.x, y: p.p.y - origin.y))
             }

@@ -19,7 +19,7 @@ import SpiderCore
     w.orderFrontRegardless()
     RunLoop.main.run(until: Date().addingTimeInterval(0.5))
     // Click "Aspetto" (second row) and later "Notifiche".
-    for (row, name) in [(1, "click-aspetto"), (8, "click-notifiche")] {
+    for (row, name) in [(1, "click-aspetto"), (8, "click-notifiche"), (9, "click-info")] {
         let p = NSPoint(x: 60, y: 500 - (10 + 6 + Double(row) * 30.5 + 10))
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             let e = NSEvent.mouseEvent(with: type, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,

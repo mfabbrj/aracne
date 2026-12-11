@@ -9,14 +9,23 @@ public struct TrailPoint: Sendable {
 
 /// Draglines left behind while walking, and feeling the web for vibrations.
 extension World {
-    static let trailLife = 240.0
+    static let trailLife = 75.0
+    static let trailHomeFade = 4.0
 
     func updateTrail(dt: Double) {
         guard save.settings.showTrails else {
             if !trail.isEmpty { trail.removeAll(); trailRevision += 1 }
+            trailFade = 1
             return
         }
         var changed = false
+        if isHome, !trail.isEmpty {
+            trailFade = max(0, trailFade - dt / World.trailHomeFade)
+            if trailFade == 0 { trail.removeAll(); changed = true }
+        } else if trailFade < 1 {
+            trailFade = min(1, trailFade + dt * 2)
+        }
+        if trail.isEmpty { trailFade = 1 }
         while let f = trail.first, simTime - f.t > World.trailLife { trail.removeFirst(); changed = true }
         if body.isGrounded, body.speed > 3, state != .buildingWeb, game?.hidden != true {
             let p = spinnerets()
@@ -29,6 +38,13 @@ extension World {
             }
         }
         if changed { trailRevision &+= 1 }
+    }
+
+    /// Back on its own web, or curled up in the den during focus mode.
+    var isHome: Bool {
+        if isFocusing { return true }
+        guard let w = web, w.isComplete else { return false }
+        return body.position.distance(to: w.hub) < max(w.radius * 0.6, 40)
     }
 
     /// Something touched the web: it turns and plucks a thread to locate it before moving.

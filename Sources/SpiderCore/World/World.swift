@@ -105,6 +105,8 @@ public final class World {
     var cleanWalk = 0.0
     public internal(set) var trail: [TrailPoint] = []
     public internal(set) var trailRevision = 0
+    /// 1 = trail fully visible; drops to 0 while the spider is back home, then the trail is wiped.
+    public internal(set) var trailFade = 1.0
     var wrapNode: Int?
     var pluckTimer = 0.0
     var pluckAt: Vec2?

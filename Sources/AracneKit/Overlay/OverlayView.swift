@@ -315,11 +315,15 @@ final class OverlayView: NSView {
         for (k, l) in trophyLayers where !keep.contains(k) { l.removeFromSuperlayer(); trophyLayers[k] = nil }
 
         // Trails: rebuilt when a point is added or removed, and every few seconds as they age.
-        if world.trailRevision != lastTrailRevision || world.simTime - lastTrailTime > 5 {
+        if world.trailRevision != lastTrailRevision || world.simTime - lastTrailTime > 3 {
             lastTrailRevision = world.trailRevision
             lastTrailTime = world.simTime
             let paths = DetailRenderer.trailPaths(world.trail, now: world.simTime, origin: screenOrigin)
             for (k, l) in trailLayers.enumerated() { l.path = paths[k] }
+        }
+        let fade = Float(world.trailFade)
+        if abs(trailLayers[0].opacity - fade) > 0.02 || (fade == 1 && trailLayers[0].opacity != 1) {
+            for l in trailLayers { l.opacity = fade }
         }
     }
 

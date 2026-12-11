@@ -82,9 +82,26 @@ struct HabitsAndShapesTests {
         TestSupport.run(w, seconds: 0.5)
         for _ in 0..<4 { w.enter(.walking); TestSupport.run(w, seconds: 4) }
         #expect(w.trail.count > 3)
+        TestSupport.run(w, seconds: World.trailLife + 1)
+        #expect(w.trail.isEmpty)
+        for _ in 0..<3 { w.enter(.walking); TestSupport.run(w, seconds: 4) }
+        #expect(!w.trail.isEmpty)
         w.mutateSave { $0.settings.showTrails = false }
         TestSupport.run(w, seconds: 0.1)
         #expect(w.trail.isEmpty)
+    }
+
+    @Test func trailsFadeAwayOnceBackHome() {
+        let w = Self.webbed()
+        for k in 0..<10 { w.trail.append(TrailPoint(p: Vec2(300 + Double(k) * 20, 400), t: w.simTime, joined: k > 0)) }
+        w.body.teleport(to: w.web!.hub)
+        w.enter(.resting)
+        TestSupport.run(w, seconds: 2)
+        #expect(w.trailFade < 0.7)
+        #expect(w.trailFade > 0)
+        TestSupport.run(w, seconds: 3)
+        #expect(w.trail.isEmpty)
+        #expect(w.trailFade == 1)
     }
 
     @Test func preyInTheWebIsFeltBeforeTheHunt() {
