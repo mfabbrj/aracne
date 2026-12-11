@@ -10,6 +10,7 @@ final class GameController {
     private(set) var world: World
     private(set) var overlay: OverlayManager
     private let scheduler = FrameScheduler()
+    private lazy var widgetBridge = WidgetBridge(dataDirectory: env.dataDirectory)
     private let windowObserver = WindowObserver()
     private let system = SystemMonitor()
 
@@ -46,6 +47,7 @@ final class GameController {
         World.applyOfflineTime(to: &save, now: Date(), config: env.config)
         L10n.apply(save.settings.language)
         world = World(save: save, terrain: ScreenGeometry.currentTerrain(save.settings), config: env.config)
+        world.userFirstName = GameController.userFirstName
         overlay = OverlayManager(world: world, layerMode: save.settings.layerMode,
                                  joinFullscreen: !save.settings.autoHideInFullscreen)
     }
@@ -206,6 +208,7 @@ final class GameController {
         let events = world.update(dt: dt, perception: p)
         if !events.isEmpty { handle(events) }
         updateCompanion(dt: dt, perception: p)
+        widgetBridge.tick(dt: dt, world: world)
 
         // Fast cursor sweeps make the silk tremble.
         if let prev = cursorPrev, dt > 0 {
@@ -318,6 +321,22 @@ final class GameController {
                 important = true
             case .userReturned:
                 env.sound.play(.chime, gain: 0.2)
+            case .eggSacLaid:
+                env.sound.play(.silk, gain: 0.5)
+                autoPhoto(.rareBehavior, caption: tr("Un sacco di uova", "An egg sac"))
+                notify(tr("Un sacco di uova!", "An egg sac!"), tr("\(name) ha deposto le uova vicino alla tela. Fra due giorni nasceranno i ragnetti.", "\(name) laid eggs next to the web. The spiderlings will hatch in two days."))
+                important = true
+            case .eggsHatched(let n):
+                env.sound.play(.chime, gain: 0.6)
+                autoPhoto(.rareBehavior, caption: tr("Sono nati \(n) ragnetti", "\(n) spiderlings hatched"))
+                notify(tr("Sono nati i ragnetti!", "The spiderlings have hatched!"), tr("\(n) ragnetti stanno volando via col vento: guarda lo schermo!", "\(n) spiderlings are flying away on the wind: look at your screen!"))
+                important = true
+            case .friendVisited(let s):
+                env.sound.play(.chime, gain: 0.3)
+                autoPhoto(.rareBehavior, caption: tr("Visita di un \(s.displayName.lowercased())", "A \(s.displayName.lowercased()) came to visit"))
+                important = true
+            case .breakReminder:
+                env.sound.play(.chime, gain: 0.3)
             case .focusChanged:
                 env.sound.enabled = settings.soundEnabled && !world.isFocusing
                 important = true
@@ -329,6 +348,11 @@ final class GameController {
     }
 
     var displayName: String { world.spider.name.isEmpty ? tr("Il tuo ragno", "Your spider") : world.spider.name }
+
+    /// First word of the account's full name, used only to write it in silk on screen.
+    static var userFirstName: String? {
+        NSFullUserName().split(separator: " ").first.map(String.init).flatMap { $0.count <= 9 ? $0 : nil }
+    }
 
     private func notify(_ title: String, _ body: String) {
         guard settings.notificationsEnabled, !world.isFocusing else { return }
@@ -442,6 +466,7 @@ final class GameController {
         try? FileManager.default.createDirectory(at: env.media.moltsURL, withIntermediateDirectories: true)
         let settingsKept = settings
         let fresh = World(save: SaveData(settings: settingsKept), terrain: ScreenGeometry.currentTerrain(settingsKept), config: env.config)
+        fresh.userFirstName = GameController.userFirstName
         replaceWorld(fresh)
     }
 
@@ -464,6 +489,7 @@ final class GameController {
     }
 
     func saveNow() {
+        widgetBridge.publish(world)
         world.markSessionEnd()
         do { try env.store.write(world.save) } catch {
             Log.persistence.error("Save failed: \(error.localizedDescription, privacy: .public)")

@@ -53,7 +53,13 @@ It is a native app built with Swift, AppKit, SwiftUI and Core Graphics. There is
 - **A lodger** (optional): a second spider with its own name, colours and character. When the two meet they defend their territory.
 - **Needs you**: when it is hungry a thought bubble with a fly appears; when very hungry it slows down, and the Den and the menu bar remind you to feed it.
 - **Keeps you company**: it sometimes sits on top of the window you are working in, dozes off when you are away and greets you when you come back.
-- **Achievements**: 14 milestones in the Den; six of them unlock new colours for the spider.
+- **Achievements**: 17 milestones in the Den; six of them unlock new colours for the spider.
+- **A family**: an adult spider with a finished web now and then lays an egg sac next to it. Two days later the spiderlings hatch and float away on the wind, each on its own silk thread.
+- **Webs with character**: shy spiders spin small, dense webs and bold ones large, open webs; old or starving spiders get sloppy. Some webs carry a white zigzag decoration, and once in a while the spider writes a word in silk: a greeting, its name or yours.
+- **Diary**: in the Den, each day is told by the spider: what it caught, where it spun its web, the cuddles, the games, the visits.
+- **Friendly visitors**: on rare occasions a bumblebee or a swallowtail drops by, rests next to the spider for a few seconds and leaves. They are never eaten.
+- **Break reminder** (optional): after a long stretch of work the spider lowers itself on a thread in front of the window you are using, with a steaming cup. Step away and it climbs back up.
+- **Desktop widget**: small and medium widgets with the spider's portrait, mood, hunger and latest catch.
 - **Focus mode** (⌃⌥⌘F): the spider sleeps in its den and stays still, with no insects, sounds or notifications.
 - **Living webs**: the spider spins webs thread by thread: in a corner it builds a triangular web that fills the corner, glued to both screen edges; along an edge, every anchor line is attached to the screen border. Verlet physics. Drag the mouse through a web to break it, and the spider will repair it. Every few hours it eats its old web and spins a new one somewhere else.
 - **13 insects + 2 rare ones**: fruit flies, mosquitoes, houseflies, moths, hawk moths, fireflies, crane flies, ladybirds, lacewings, mayflies, cabbage whites, wasps and dragonflies. Each one flies differently, has its own rarity and can get stuck in the web. Plus two special-event species: the stag beetle (June–July evenings) and the great peacock moth (full-moon nights).
@@ -61,7 +67,7 @@ It is a native app built with Swift, AppKit, SwiftUI and Core Graphics. There is
   <br><img src="docs/images/insects-strip.png" alt="Insects">
 - **Growth**: XP and levels with no cap. When it molts, the spider leaves its old skin on the desktop.
 - **The Den**: dashboard with level progress, mood and needs, games, customization, attendance calendar, personality profile, bestiary, photo album and molt collection.
-- **Multiple displays**: use all displays, only the main one, or a specific one. Unplug a display and the spider, its web and its molts move to the remaining one, in the same corner: nothing is lost.
+- **Multiple displays**: use all displays, only the main one, or a specific one. The spider walks from one display to the next, hopping over the seam, and moves over to the display you are working on. Unplug a display and the spider, its web and its molts move to the remaining one, in the same corner: nothing is lost.
 - **Menu bar** controls, **Settings** in nine categories, **Italian and English**, opens at login.
 - **Good macOS citizen**:
   - one transparent overlay per display, which only takes clicks on the spider itself;
@@ -131,14 +137,20 @@ Aracne è un compagno da scrivania per macOS: un piccolo ragno che cammina sullo
 - **Un coinquilino** (facoltativo): un secondo ragno con nome, colori e carattere propri. Quando si incontrano difendono il territorio.
 - **Ha bisogno di te**: quando ha fame compare una nuvoletta con una mosca; quando ha molta fame rallenta, e la Tana e la barra dei menu ti ricordano di dargli da mangiare.
 - **Ti fa compagnia**: ogni tanto si siede sopra la finestra in cui lavori, si appisola quando sei via e ti saluta quando torni.
-- **Traguardi**: 14 obiettivi nella Tana; sei sbloccano nuovi colori per il ragno.
+- **Traguardi**: 17 obiettivi nella Tana; sei sbloccano nuovi colori per il ragno.
+- **Una famiglia**: un ragno adulto con la tela finita ogni tanto depone un sacco di uova lì accanto. Due giorni dopo nascono i ragnetti, che volano via col vento appesi ognuno al suo filo.
+- **Tele con carattere**: i ragni timidi tessono tele piccole e fitte, quelli audaci tele grandi e larghe; da anziani o affamati diventano meno precisi. Alcune tele hanno una decorazione bianca a zig-zag, e ogni tanto il ragno scrive una parola nella seta: un saluto, il suo nome o il tuo.
+- **Diario**: nella Tana ogni giornata è raccontata dal ragno: cosa ha preso, dove ha tessuto, le coccole, i giochi, le visite.
+- **Amici in visita**: di rado passa un bombo o un macaone, si posa qualche secondo accanto al ragno e riparte. Non vengono mai mangiati.
+- **Promemoria pausa** (facoltativo): dopo tanto lavoro di fila il ragno scende appeso a un filo davanti alla finestra che stai usando, con una tazza fumante. Se ti allontani risale.
+- **Widget sulla scrivania**: widget piccolo e medio con ritratto, umore, fame e ultima preda.
 - **Modalità concentrazione** (⌃⌥⌘F): il ragno dorme nella sua tana e non si muove, senza insetti, suoni né notifiche.
 - **Ragnatele vive**: il ragno le tesse filo per filo: in un angolo costruisce una tela triangolare che riempie l'angolo, incollata a entrambi i bordi dello schermo; lungo un bordo, ogni filo di ancoraggio è attaccato al bordo. Fisica Verlet. Se ci passi sopra trascinando il mouse si rompono, e il ragno le ripara. Ogni qualche ora mangia la vecchia tela e ne tesse una nuova altrove.
 - **13 insetti + 2 rari**: moscerini, zanzare, mosche, falene, sfingi, lucciole, tipule, coccinelle, crisope, efemere, cavolaie, vespe e libellule. Ognuno vola in modo diverso, ha una sua rarità e può restare impigliato nella tela. In più due specie a evento: il cervo volante (sere di giugno e luglio) e la pavonia maggiore (notti di luna piena).
 - **Stagioni**: più insetti d'estate, meno d'inverno; lucciole d'estate, efemere in primavera, tipule in autunno. Al mattino presto la tela si copre di rugiada.
 - **Crescita**: XP e livelli senza tetto. Con la muta il ragno lascia sul desktop la vecchia pelle.
 - **Tana**: dashboard con progressione del livello, umore e bisogni, giochi, personalizzazione, calendario delle presenze, profilo della personalità, bestiario, album fotografico e collezione delle mute.
-- **Più monitor**: tutti, solo il principale o uno a scelta. Se scolleghi un monitor, ragno, ragnatela e mute si spostano su quello rimasto, nello stesso angolo: non si perde nulla.
+- **Più monitor**: tutti, solo il principale o uno a scelta. Il ragno passa da un monitor all'altro saltando la giuntura e si sposta sul monitor dove stai lavorando. Se scolleghi un monitor, ragno, ragnatela e mute si spostano su quello rimasto, nello stesso angolo: non si perde nulla.
 - **Menu bar** per i controlli, **Impostazioni** in nove categorie, **italiano e inglese**, si apre all'accesso.
 - **Integrazione con macOS**:
   - un overlay trasparente per ogni monitor, che cattura i clic solo sopra il ragno;

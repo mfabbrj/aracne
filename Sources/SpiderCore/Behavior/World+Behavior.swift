@@ -72,7 +72,7 @@ extension World {
     }
 
     func considerSwitch() {
-        guard !state.isCommitted, state != .escaping else { return }
+        guard !state.isCommitted, state != .escaping, layingSpot == nil, breakPhase != 1 else { return }
         let input = makeBrainInput()
         let (best, bestScore) = BehaviorSelector.best(input, excluding: cooldownExcluded())
         let current = BehaviorSelector.score(state, input) ?? -1
@@ -184,6 +184,8 @@ extension World {
         let walk = config.walkSpeed
         let run = config.runSpeed
         seqTimer += dt
+        if let cmd = broodCommand(dt: dt) { return cmd }
+        if let cmd = breakCommand(dt: dt) { return cmd }
         if let g = game, g.kind == .hide, g.hidden, let spot = g.hideSpot, state != .held, state != .falling {
             return hidingCommand(g, spot: spot)
         }
@@ -490,7 +492,7 @@ extension World {
         }
         if web == nil {
             guard let site = webSite() else { return }
-            web = SpiderWeb(hub: site, radius: webRadius(), terrain: terrain, seed: rng.next(), config: config)
+            web = SpiderWeb(hub: site, radius: webRadius(), terrain: terrain, seed: rng.next(), style: makeWebStyle(), config: config)
             save.web = web?.blueprint
             emit(.webStarted)
         }
@@ -583,14 +585,14 @@ extension World {
         let len = anchor.distance(to: body.position)
         switch seqPhase {
         case 0:   // descend
-            body.adjustDragline(by: 40 * body.scale * dt, maxLength: hangLength)
-            if len >= hangLength * 0.95 || seqTimer > 6 { seqPhase = 1; seqTimer = 0 }
+            body.adjustDragline(by: max(40 * body.scale, hangLength / 5) * dt, maxLength: hangLength)
+            if len >= hangLength * 0.95 || seqTimer > 7 { seqPhase = 1; seqTimer = 0 }
         case 1:   // dangle
             if seqTimer > seqDuration { seqPhase = 2; seqTimer = 0 }
             if seqTimer > 2 && rng.chance(dt * 0.05) { rare(tr("Appeso a un filo", "Hanging from a thread")) }
         default:  // climb back up the silk
-            body.adjustDragline(by: -55 * body.scale * dt, maxLength: hangLength + 300)
-            if len < 6 * body.scale || seqTimer > 8 {
+            body.adjustDragline(by: -max(55 * body.scale, hangLength / 6) * dt, maxLength: hangLength + 300)
+            if len < 6 * body.scale || seqTimer > 9 {
                 body.land()
                 finish()
             }
@@ -720,7 +722,42 @@ extension World {
 
     /// Web site: a calm area near display edges, not overlapping windows, away from the cursor.
     /// Picks a hub in a corner or along an edge of a display, so every anchor line reaches the screen edge.
-    func webRadius() -> Double { min(config.webMaxRadius, config.webMinRadius + Double(level) * 3.5) * max(body.scale, 0.8) }
+    func webRadius() -> Double { min(config.webMaxRadius, config.webMinRadius + Double(level) * 3.5) * max(body.scale, 0.8) * webSizeFactor }
+
+    /// Shy spiders spin smaller webs, bold ones bigger.
+    var webSizeFactor: Double {
+        let p = personality
+        if p.shyness > 0.62 { return 0.86 }
+        if p.aggression > 0.62 || p.shyness < 0.38 { return 1.12 }
+        return 1
+    }
+
+    func makeWebStyle() -> WebStyle {
+        let p = personality
+        var s = WebStyle()
+        if p.shyness > 0.62 { s.ringDelta = 2; s.radialDelta = 1 }
+        else if p.aggression > 0.62 || p.shyness < 0.38 { s.ringDelta = -1; s.radialDelta = -1 }
+        var wobble = p.activity > 0.7 ? 0.15 : 0
+        let days = perception.date.timeIntervalSince(save.spider.birthDate) / 86400
+        if days > 45, rng.chance(0.5) { wobble = max(wobble, rng.range(0.3, 0.7)) }
+        if hungerLevel == 2 { wobble = max(wobble, 0.35) }
+        s.wobble = wobble
+        if save.settings.webDecorations {
+            let r = rng.unit()
+            if r < 0.04 { s.decoration = .word; s.word = webWord() }
+            else if r < 0.12 { s.decoration = .cross }
+            else if r < 0.32 { s.decoration = .zigzag }
+        }
+        return s
+    }
+
+    /// A short word to write in silk: a greeting, the user's first name or its own name.
+    func webWord() -> String {
+        var words = [tr("ciao", "hello")]
+        if let n = userFirstName, (1...9).contains(n.count) { words += [n, n] }
+        if (1...9).contains(save.spider.name.count) { words.append(save.spider.name) }
+        return words[Int(rng.unit() * Double(words.count)) % words.count]
+    }
 
     func webSite() -> Vec2? {
         let r = webRadius()

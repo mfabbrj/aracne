@@ -18,9 +18,9 @@ public struct InsectSpawner: Sendable {
 
     public static func pickSpecies(isNight: Bool, date: Date = Date(), hour: Double? = nil, rng: inout SeededRandom) -> InsectSpecies {
         let h = hour ?? Double(Calendar.current.component(.hour, from: date))
-        let weights = InsectSpecies.allCases.map { $0.spawnWeight(at: date, hour: h, isNight: isNight) }
+        let weights = InsectSpecies.prey.map { $0.spawnWeight(at: date, hour: h, isNight: isNight) }
         var r = rng.unit() * weights.reduce(0, +)
-        for (s, w) in zip(InsectSpecies.allCases, weights) {
+        for (s, w) in zip(InsectSpecies.prey, weights) {
             r -= w
             if r <= 0 { return s }
         }

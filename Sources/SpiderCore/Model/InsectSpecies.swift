@@ -29,6 +29,7 @@ public enum InsectSpecies: String, Codable, CaseIterable, Sendable, CodingKeyRep
     case gnat, mosquito, housefly, moth, hawkMoth, firefly
     case cranefly, ladybug, lacewing, mayfly, butterfly, wasp, dragonfly
     case stagBeetle, peacockMoth      // event species: only at certain times
+    case bumblebee, swallowtail       // friendly visitors: never caught or eaten
 
     struct Traits {
         var it: String, en: String, scientific: String
@@ -132,8 +133,26 @@ public enum InsectSpecies: String, Codable, CaseIterable, Sendable, CodingKeyRep
                           descEN: "Europe's largest moth, with a big eyespot on each wing. It only shows up on full-moon nights.",
                           rarity: .event, flight: .flutter, size: 28, speed: 50, wingHz: 7, nutrition: 0.55, xp: 90,
                           day: 0, night: 0, lifetime: 50...90, sticky: 0.45)
+        case .bumblebee:
+            return Traits(it: "Bombo", en: "Bumblebee", scientific: "Bombus terrestris",
+                          descIT: "Peloso, rotondo e ronzante. Passa a salutare, si posa un momento vicino al ragno e riparte verso i fiori.",
+                          descEN: "Furry, round and buzzing. It drops by to say hello, rests a moment near the spider and heads off to the flowers.",
+                          rarity: .rare, flight: .hover, size: 14, speed: 55, wingHz: 120, nutrition: 0, xp: 0,
+                          day: 0, night: 0, lifetime: 60...90, sticky: 0)
+        case .swallowtail:
+            return Traits(it: "Macaone", en: "Swallowtail", scientific: "Papilio machaon",
+                          descIT: "Grande farfalla gialla e nera con due code sulle ali posteriori. Una visita rara e gentile.",
+                          descEN: "A large yellow and black butterfly with two tails on its hind wings. A rare, gentle visitor.",
+                          rarity: .rare, flight: .sail, size: 22, speed: 50, wingHz: 6, nutrition: 0, xp: 0,
+                          day: 0, night: 0, lifetime: 60...90, sticky: 0)
         }
     }
+
+    /// Friendly visitors: they come to see the spider and are never hunted.
+    public var isFriend: Bool { self == .bumblebee || self == .swallowtail }
+    /// Species that can be caught (bestiary, achievements, spawns).
+    public static var prey: [InsectSpecies] { allCases.filter { !$0.isFriend } }
+    public static var friends: [InsectSpecies] { allCases.filter(\.isFriend) }
 
     public var displayName: String { tr(traits.it, traits.en) }
     public var scientificName: String { traits.scientific }
@@ -161,6 +180,8 @@ public enum InsectSpecies: String, Codable, CaseIterable, Sendable, CodingKeyRep
             return (m == 6 || m == 7) && hour >= 19 && hour < 23.5 ? 0.22 : 0
         case .peacockMoth:
             return isNight && season != .winter && Moon.isFull(date) ? 0.3 : 0
+        case .bumblebee, .swallowtail:
+            return 0
         default:
             return spawnWeight(isNight: isNight) * seasonalFactor(season)
         }

@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.7.0] — 2026-12-11
+
+### Added
+- Egg sacs: an adult spider (level 5, at least ten days old) with a finished web now and then lays an egg sac next to it, at most once every three weeks. Two days later, while Aracne is open, the spiderlings hatch and float away on the wind, each on its own thread. The Den shows when they will hatch; a new achievement rewards the first brood.
+- Webs with character: shy spiders spin smaller, denser webs and bold ones larger, more open webs; old or starving spiders spin less neatly. Some webs carry a white zigzag or X decoration, and now and then a word written in silk (a greeting, the spider's name or your first name). Can be turned off in Settings → Behaviour.
+- Diary: a new page in the Den where each day is told by the spider: catches, new species, webs and where they were spun, cuddles, games, visits, eggs. The last 45 days are kept.
+- Friendly visitors: on rare occasions, by day and outside winter, a bumblebee or a swallowtail comes to see the spider, rests next to it and leaves. They are never eaten. They have their own section in the bestiary and an achievement.
+- Break reminder (Settings → Behaviour, off by default): after 50 minutes of continuous work (adjustable) the spider lowers itself on a thread in front of the window you are using, with a steaming cup. If you step away it climbs back up.
+- Desktop widget (small and medium): portrait, level, mood, hunger, latest catch and a line from the diary or the egg countdown.
+- Several displays: the spider walks from one display to the next through the border they share, hopping over the menu bar or the bezel, and after a while it moves over to the display you are working on.
+
+### Aggiunto
+- Sacchi di uova: un ragno adulto (livello 5, almeno dieci giorni) con la tela finita ogni tanto depone un sacco di uova lì accanto, al massimo una volta ogni tre settimane. Due giorni dopo, mentre Aracne è aperta, nascono i ragnetti, che volano via col vento appesi ognuno al suo filo. La Tana mostra quando si schiuderanno; un nuovo traguardo premia la prima nidiata.
+- Tele con carattere: i ragni timidi tessono tele più piccole e fitte, quelli audaci più grandi e larghe; da anziani o affamati sono meno precisi. Alcune tele hanno una decorazione bianca a zig-zag o a X, e ogni tanto una parola scritta nella seta (un saluto, il nome del ragno o il tuo). Si può disattivare in Impostazioni → Comportamento.
+- Diario: una nuova pagina nella Tana dove ogni giornata è raccontata dal ragno: prede, nuove specie, tele e dove le ha tessute, coccole, giochi, visite, uova. Si conservano gli ultimi 45 giorni.
+- Amici in visita: di rado, di giorno e fuori dall'inverno, un bombo o un macaone vengono a trovare il ragno, si posano accanto a lui e ripartono. Non vengono mai mangiati. Hanno una sezione nel bestiario e un traguardo.
+- Promemoria pausa (Impostazioni → Comportamento, spento di default): dopo 50 minuti di lavoro continuo (regolabili) il ragno scende appeso a un filo davanti alla finestra che stai usando, con una tazza fumante. Se ti allontani risale.
+- Widget sulla scrivania (piccolo e medio): ritratto, livello, umore, fame, ultima preda e una riga del diario o il conto alla rovescia delle uova.
+- Più monitor: il ragno passa da un monitor all'altro attraverso il bordo in comune, saltando la barra dei menu o la cornice, e dopo un po' si sposta sul monitor dove stai lavorando.
+
 ## [1.6.1] — 2026-12-11
 
 ### Changed

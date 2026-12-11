@@ -96,6 +96,19 @@ public struct PhotoRecord: Codable, Equatable, Identifiable, Sendable {
 
 public enum HistoryKind: String, Codable, Sendable {
     case born, levelUp, molt, capture, newSpecies, webBuilt, webDestroyed, renamed, petted, dropped, rare
+    case eggs, visit
+}
+
+public struct EggSac: Codable, Equatable, Sendable {
+    public var laidAt: Date
+    public var hatchAt: Date
+    public var position: Vec2
+    /// Where its silk strands are tied (a screen edge or the web frame).
+    public var attach: Vec2
+
+    public init(laidAt: Date, hatchAt: Date, position: Vec2, attach: Vec2) {
+        self.laidAt = laidAt; self.hatchAt = hatchAt; self.position = position; self.attach = attach
+    }
 }
 
 public struct HistoryEvent: Codable, Equatable, Sendable {
@@ -136,6 +149,14 @@ public struct SaveData: Codable, Equatable, Sendable {
     public var achievements: [String: Date]?
     /// Focus mode end (the spider sleeps and stays still until then).
     public var focusUntil: Date?
+    /// Egg sac waiting to hatch, when the last one was laid and how many broods hatched.
+    public var eggSac: EggSac?
+    public var lastEggSac: Date?
+    public var broodsHatched: Int?
+    /// Diary: one page per local day ("yyyy-MM-dd").
+    public var diary: [String: DiaryDay]?
+    /// Friendly visitors seen, by species.
+    public var visits: [InsectSpecies: Int]?
 
     public init(spider: SpiderRecord = SpiderRecord(), settings: AppSettings = AppSettings()) {
         schemaVersion = SaveData.currentSchemaVersion

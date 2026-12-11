@@ -91,6 +91,28 @@ public enum EmoteRenderer {
             ctx.setFillColor(ink.cg)
             ctx.fillEllipse(in: CGRect(x: f.x - 4.5, y: f.y - 3.2, width: 8, height: 5))
             ctx.fillEllipse(in: CGRect(x: f.x + 2.6, y: f.y - 2.6, width: 3.8, height: 3.8))
+        case .coffee:
+            // Steaming cup: time for a break.
+            let cup = CGMutablePath()
+            cup.move(to: CGPoint(x: -8, y: 4))
+            cup.addLine(to: CGPoint(x: 6, y: 4))
+            cup.addCurve(to: CGPoint(x: -1, y: -8), control1: CGPoint(x: 6, y: -4), control2: CGPoint(x: 3, y: -8))
+            cup.addCurve(to: CGPoint(x: -8, y: 4), control1: CGPoint(x: -5, y: -8), control2: CGPoint(x: -8, y: -4))
+            cup.closeSubpath()
+            let handle = CGPath(ellipseIn: CGRect(x: 3.5, y: -4, width: 7, height: 6.5), transform: nil)
+            ctx.addPath(handle); ctx.setStrokeColor(ink.cg); ctx.setLineWidth(4.2); ctx.strokePath()
+            ctx.addPath(handle); ctx.setStrokeColor(RGBA(0.98, 0.94, 0.86).cg); ctx.setLineWidth(1.8); ctx.strokePath()
+            outlined(ctx, cup, RGBA(0.98, 0.94, 0.86))
+            ctx.setFillColor(RGBA(0.45, 0.28, 0.16).cg)
+            ctx.fillEllipse(in: CGRect(x: -6.5, y: 1.6, width: 11, height: 2.6))
+            ctx.setStrokeColor(RGBA(0.85, 0.88, 0.95).cg)
+            ctx.setLineWidth(1.6)
+            for i in 0..<2 {
+                let x = -4 + Double(i) * 5, rise = (t * 6 + Double(i) * 3).truncatingRemainder(dividingBy: 6)
+                ctx.move(to: CGPoint(x: x, y: 6 + rise))
+                ctx.addCurve(to: CGPoint(x: x, y: 13 + rise), control1: CGPoint(x: x + 2.5, y: 8 + rise), control2: CGPoint(x: x - 2.5, y: 11 + rise))
+            }
+            ctx.strokePath()
         case .dizzy:
             for i in 0..<3 {
                 let a = t * 5 + Double(i) * 2 * .pi / 3

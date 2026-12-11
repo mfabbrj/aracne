@@ -76,6 +76,27 @@ public final class World {
     var lastStepCount = 0
     var webCheckTimer = 0.0
     var previousWebHub: Vec2?
+    // Egg sac, friendly visitors, break reminder, diary, several displays.
+    var layingSpot: Vec2?
+    var layingAttach: Vec2?
+    var layingTimer = 0.0
+    var layingWalk = 0.0
+    var broodTimer = 60.0
+    var broodWind = 1.0
+    public internal(set) var spiderlings: [Spiderling] = []
+    var visitor: VisitorState?
+    var visitTimer = 2400.0
+    var workStreak = 0.0
+    var breakPhase = 0
+    var breakTarget: Vec2?
+    var breakTimer = 0.0
+    var breakSnooze = 0.0
+    var diaryActive = 0.0
+    var diaryTimer = 60.0
+    var lastTornDiary = -100.0
+    var screenAway = 0.0
+    /// First name of the user, written in silk now and then (local only).
+    public var userFirstName: String?
 
     // Molting / growth visuals.
     public internal(set) var moltProgress = 0.0
@@ -195,6 +216,7 @@ public final class World {
         if insects.contains(where: { $0.phase == .flying || $0.phase == .leaving || $0.phase == .scripted }) { return .normal }
         if let w = web, !w.isAsleep || !w.debris.isEmpty { return .normal }
         if !exuviae.isEmpty && exuviae.contains(where: { $0.age > Exuvia.lifetime - 20 }) { return .normal }
+        if !spiderlings.isEmpty { return .normal }
         switch state {
         case .sleeping: return insects.isEmpty ? .dormant : .calm
         case .resting: return .calm
@@ -293,13 +315,18 @@ public final class World {
         updateFocus()
         updateAchievements(dt: dt)
         updateCare(dt: dt)
+        updateBrood(dt: dt)
+        updateVisitor(dt: dt)
+        updateBreak(dt: dt)
+        updateScreens(dt: dt)
+        updateDiary(dt: dt)
 
         reevalTimer -= dt
         if reevalTimer <= 0 {
             reevalTimer = config.reevaluateInterval
             considerSwitch()
         }
-        var command = runState(dt: dt)
+        var command = routed(runState(dt: dt))
 
         let speedMul = save.settings.movementSpeed * hungerSpeedFactor
         if hungerLevel == 2 { command.posture.crouch = max(command.posture.crouch, 0.3) }   // droopy when starving
@@ -326,6 +353,7 @@ public final class World {
     func emit(_ e: WorldEvent) {
         pendingEvents.append(e)
         react(to: e)
+        recordDiary(e)
     }
 
     // MARK: Needs, time and progression

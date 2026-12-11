@@ -82,6 +82,14 @@ public enum InsectRenderer {
             return Look(body: RGBA(0.42, 0.36, 0.33), head: RGBA(0.36, 0.30, 0.27), wing: RGBA(0.56, 0.50, 0.46, 0.97),
                         wingVein: RGBA(0.90, 0.86, 0.80, 0.8), bodyLength: 0.7, wingLength: 0.62, wingWidth: 0.36, broadWings: true,
                         eyeSpots: true)
+        case .bumblebee:
+            return Look(body: RGBA(0.98, 0.78, 0.18), head: RGBA(0.12, 0.10, 0.08), wing: RGBA(0.88, 0.90, 0.98, 0.45),
+                        wingVein: RGBA(0.35, 0.35, 0.40, 0.5), bodyLength: 0.9, wingLength: 0.55, wingWidth: 0.24, broadWings: false,
+                        stripes: RGBA(0.10, 0.08, 0.06), bodyWidth: 0.5)
+        case .swallowtail:
+            return Look(body: RGBA(0.12, 0.11, 0.10), head: RGBA(0.14, 0.12, 0.10), wing: RGBA(0.99, 0.86, 0.36, 0.98),
+                        wingVein: RGBA(0.12, 0.10, 0.08, 0.9), bodyLength: 0.7, wingLength: 0.72, wingWidth: 0.5, broadWings: true,
+                        wingTip: RGBA(0.12, 0.10, 0.08, 0.95), bodyWidth: 0.15, eyeSpots: true)
         }
     }
 

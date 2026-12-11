@@ -6,9 +6,9 @@ struct BestiaryView: View {
 
     var body: some View {
         let found = model.save.bestiary.values.filter(\.isDiscovered).count
-        SectionPage(title: tr("Bestiario", "Bestiary"), subtitle: tr("\(found) specie scoperte su \(InsectSpecies.allCases.count). Le specie non ancora catturate appaiono come sagome.", "\(found) of \(InsectSpecies.allCases.count) species found. Species not caught yet appear as silhouettes.")) {
+        SectionPage(title: tr("Bestiario", "Bestiary"), subtitle: tr("\(found) specie scoperte su \(InsectSpecies.prey.count). Le specie non ancora catturate appaiono come sagome.", "\(found) of \(InsectSpecies.prey.count) species found. Species not caught yet appear as silhouettes.")) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 14)], spacing: 14) {
-                ForEach(InsectSpecies.allCases, id: \.self) { s in
+                ForEach(InsectSpecies.prey, id: \.self) { s in
                     let e = model.save.entry(for: s)
                     Card {
                         VStack(alignment: .leading, spacing: 8) {
@@ -37,6 +37,36 @@ struct BestiaryView: View {
                                 if let hint = s.appearanceHint {
                                     Label(hint, systemImage: "moon.stars").font(.caption).foregroundStyle(.purple)
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+            Text(tr("Amici in visita", "Friendly visitors")).font(.title2.weight(.semibold)).padding(.top, 8)
+            Text(tr("Non si mangiano: passano di rado a trovare il ragno, di giorno e fuori dall'inverno.",
+                    "Not food: now and then they drop by to see the spider, by day and outside winter."))
+                .foregroundStyle(.secondary)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 14)], spacing: 14) {
+                ForEach(InsectSpecies.friends, id: \.self) { s in
+                    let n = model.save.visits?[s] ?? 0
+                    Card {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                if let img = model.insectImage(s, silhouette: n == 0) {
+                                    Image(nsImage: img).resizable().scaledToFit().frame(width: 72, height: 72)
+                                }
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(n > 0 ? s.displayName : "???").font(.headline)
+                                    Text(n > 0 ? s.scientificName : tr("Visitatore sconosciuto", "Unknown visitor")).font(.caption).italic().foregroundStyle(.secondary)
+                                    Label(tr("Amico", "Friend"), systemImage: "heart").font(.caption.weight(.semibold)).foregroundStyle(.pink)
+                                }
+                            }
+                            if n > 0 {
+                                Text(s.speciesDescription).font(.callout).fixedSize(horizontal: false, vertical: true)
+                                Divider()
+                                Label(tr("\(n) \(n == 1 ? "visita" : "visite")", "\(n) \(n == 1 ? "visit" : "visits")"), systemImage: "heart.circle")
+                            } else {
+                                Text(tr("Non è ancora passato.", "Has not visited yet.")).font(.callout).foregroundStyle(.secondary)
                             }
                         }
                     }

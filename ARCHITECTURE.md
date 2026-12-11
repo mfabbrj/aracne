@@ -124,6 +124,16 @@ Ogni zampa ha un'anatomia nel sistema del corpo (anca, posizione di riposo del p
 - Traguardi (`Progression/Achievements.swift`): tabella di obiettivi calcolati da `SaveData`, controllati ogni 3 s in `updateAchievements`; date in `SaveData.achievements`. Al primo controllo su un salvataggio vecchio si sbloccano in silenzio. Le tavolozze da 9 in poi sono premi; i colori automatici usano solo le prime 9.
 - Concentrazione (`World+Focus`): `SaveData.focusUntil`; `updateFocus` tiene il ragno in `.sleeping` senza scadenza, niente spawn, niente reazioni al cursore; `GameController` spegne suoni e notifiche. Scorciatoia globale con `GlobalHotKey` (Carbon, nessun permesso di accessibilità).
 
+## Famiglia, visitatori, pause, diario, più monitor, widget
+
+- Uova (`World+Brood`): `canLayEggs` (livello ≥ 5, almeno 10 giorni, tela finita, sazio, un sacco ogni 21 giorni); `broodCommand` sovrascrive `runState` mentre il ragno va a deporre e depone. `SaveData.eggSac` conserva posizione e `hatchAt` (2 giorni, tempo reale). Alla schiusa i `Spiderling` strisciano qualche secondo, poi salgono e derivano col vento finché escono dallo schermo. `BroodRenderer` disegna il sacco in un layer ridisegnato solo se cambia, i ragnetti come `CAShapeLayer` vettoriali.
+- Tele con carattere: `WebStyle` nel `WebBlueprint` (anelli e raggi in più o in meno, `wobble`, decorazione, parola). `makeWebStyle` lo deriva da personalità, età e fame; il raggio usa `webSizeFactor`. Il `wobble` usa un generatore separato, così le tele senza stile restano identiche. `WebRenderer.drawDecoration` disegna zig-zag, croce o la parola (contorni dei glifi CoreText) quando la tela è finita.
+- Visitatori (`World+Visitors`): `bumblebee` e `swallowtail` hanno `isFriend`, peso di comparsa zero e sono esclusi da `InsectSpecies.prey`. Il visitatore è un `Insect` in fase `.scripted`, quindi la caccia, la tela e il mouse lo ignorano; arriva, si posa accanto al ragno, poi se ne va. Visite in `SaveData.visits`.
+- Pause (`World+Break`): `workStreak` conta il tempo con `userIdleSeconds` < 60 e si azzera dopo 5 minuti di pausa. Alla scadenza il ragno va sul bordo superiore sopra la finestra attiva (`breakCommand`) e scende in `.hanging` fino a metà finestra; se l'utente si allontana risale prima.
+- Diario (`Progression/Diary.swift`, `World+Diary`): `emit` passa ogni evento a `recordDiary`, che aggiorna il `DiaryDay` di oggi in `SaveData.diary` (ultimi 45 giorni). `Diary.page` compone il testo in prima persona, con forme italiane neutre rispetto al genere.
+- Più monitor (`World+Screens`): `routed` sostituisce la destinazione su un altro display con il punto d'uscita sul bordo in comune (`Terrain.crossing`) e da lì fa saltare il ragno oltre la giuntura (barra dei menu, Dock, cornici fino a 60 pt). `updateScreens` lo porta sul display della finestra attiva dopo 2,5 minuti.
+- Widget: target `AracneWidget` (WidgetKit, sandbox), impacchettato in `Contents/PlugIns/AracneWidget.appex` da `build_app.sh` e firmato prima dell'app. Può leggere solo `Application Support/Aracne/Widget/`, dove `WidgetBridge` scrive `status.json` e `spider.png` quando cambia qualcosa di visibile, poi chiama `WidgetCenter.reloadAllTimelines()`.
+
 ## Motore comportamentale
 
 Macchina a stati con selezione per utilità:

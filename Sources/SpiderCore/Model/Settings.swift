@@ -128,6 +128,11 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var notifyHunger = true
     /// A second spider shares the desktop.
     public var companionEnabled = false
+    /// After long stretches of work the spider comes down on a thread to suggest a pause.
+    public var breakReminder = false
+    public var breakMinutes = 50
+    /// Webs sometimes carry a zigzag decoration or a word.
+    public var webDecorations = true
 
     public init() {}
 
@@ -175,6 +180,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
         notifyNewSpecies = v(.notifyNewSpecies, d.notifyNewSpecies)
         notifyHunger = v(.notifyHunger, d.notifyHunger)
         companionEnabled = v(.companionEnabled, d.companionEnabled)
+        breakReminder = v(.breakReminder, d.breakReminder)
+        breakMinutes = v(.breakMinutes, d.breakMinutes)
+        webDecorations = v(.webDecorations, d.webDecorations)
     }
 
     /// Effective desktop sensing switches after privacy mode is applied.

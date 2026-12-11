@@ -6,6 +6,7 @@ let package = Package(
     platforms: [.macOS(.v14)],
     products: [
         .executable(name: "Aracne", targets: ["AracneApp"]),
+        .executable(name: "AracneWidget", targets: ["AracneWidget"]),
     ],
     targets: [
         // Pure simulation: model, behavior, locomotion/IK, web, insects, progression, persistence.
@@ -16,6 +17,9 @@ let package = Package(
         .target(name: "AracneKit", dependencies: ["SpiderCore", "SpiderRender"], path: "Sources/AracneKit"),
         // Thin executable entry point.
         .executableTarget(name: "AracneApp", dependencies: ["AracneKit"], path: "Sources/AracneApp"),
+        // WidgetKit extension (packaged as PlugIns/AracneWidget.appex); reads the status the app publishes.
+        .executableTarget(name: "AracneWidget", path: "Sources/AracneWidget",
+                          linkerSettings: [.unsafeFlags(["-Xlinker", "-application_extension"])]),
         .testTarget(
             name: "SpiderCoreTests",
             dependencies: ["SpiderCore", "SpiderRender", "AracneKit"],

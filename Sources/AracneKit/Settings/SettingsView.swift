@@ -205,6 +205,19 @@ struct SettingsView: View {
             Section {
                 LabeledSlider(title: tr("Velocità di movimento", "Movement speed"), value: model.binding(\.movementSpeed), range: 0.5...1.6, format: { "×\(String(format: "%.1f", $0))" })
                 Toggle(tr("Costruisce la ragnatela", "Builds webs"), isOn: model.binding(\.webBuildingEnabled))
+                Toggle(tr("Decora la tela (zig-zag, a volte una parola)", "Decorates its web (zigzags, sometimes a word)"), isOn: model.binding(\.webDecorations))
+                    .disabled(!model.settings.webBuildingEnabled)
+            }
+            Section(tr("Pause", "Breaks")) {
+                Toggle(tr("Ricordami di fare una pausa", "Remind me to take a break"), isOn: model.binding(\.breakReminder))
+                    .disabled(!model.settings.sensesIdle)
+                Stepper(value: model.binding(\.breakMinutes), in: 20...120, step: 5) {
+                    Text(tr("Dopo \(model.settings.breakMinutes) minuti di lavoro continuo", "After \(model.settings.breakMinutes) minutes of continuous work"))
+                }
+                .disabled(!model.settings.breakReminder || !model.settings.sensesIdle)
+                Text(tr("Il ragno scende appeso a un filo davanti alla finestra che stai usando. Se ti allontani dal computer risale da solo. Serve il rilevamento dell'inattività.",
+                        "The spider lowers itself on a thread in front of the window you are using. If you step away from the computer it climbs back up. Needs idle detection."))
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section(tr("Coinquilino", "Lodger")) {
                 Toggle(tr("Un secondo ragno vive sul desktop", "A second spider lives on the desktop"), isOn: model.binding(\.companionEnabled))

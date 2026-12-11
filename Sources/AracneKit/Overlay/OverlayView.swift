@@ -40,6 +40,11 @@ final class OverlayView: NSView {
     private let hudLayer = CATextLayer()
     private let strandHalo = StrandLayer()
     private let strand = StrandLayer()
+    private let sacLayer = DrawLayer()
+    private var lastSac: EggSac?
+    private let lingThreads = StrandLayer()
+    private let lingLegs = StrandLayer()
+    private let lingBodies = StrandLayer()
     private var insectLayers: [Int: DrawLayer] = [:]
     private var exuviaLayers: [UUID: DrawLayer] = [:]
     private var lastSpiderKey: [Int32] = []
@@ -68,7 +73,7 @@ final class OverlayView: NSView {
         hudLayer.cornerRadius = 9
         hudLayer.alignmentMode = .center
         hudLayer.actions = ["contents": NSNull(), "position": NSNull(), "bounds": NSNull(), "hidden": NSNull()]
-        for (l, z) in [(webLayer, 0.0), (spiderLayer, 4.0), (emoteLayer, 7.0), (hudLayer, 8.0)] as [(CALayer, CGFloat)] {
+        for (l, z) in [(webLayer, 0.0), (sacLayer, 1.5), (spiderLayer, 4.0), (emoteLayer, 7.0), (hudLayer, 8.0)] as [(CALayer, CGFloat)] {
             l.zPosition = z
             l.isHidden = true
             root.addSublayer(l)
@@ -83,6 +88,20 @@ final class OverlayView: NSView {
         strandHalo.lineWidth = 1.5
         strand.strokeColor = CGColor(srgbRed: 0.97, green: 0.97, blue: 1, alpha: 0.75)
         strand.lineWidth = 0.6
+        for (s, z) in [(lingThreads, 3.5), (lingLegs, 3.6), (lingBodies, 3.7)] as [(StrandLayer, CGFloat)] {
+            s.zPosition = z
+            s.lineCap = .round
+            root.addSublayer(s)
+        }
+        lingThreads.fillColor = nil
+        lingThreads.strokeColor = CGColor(srgbRed: 0.97, green: 0.97, blue: 1, alpha: 0.7)
+        lingThreads.lineWidth = 0.5
+        lingLegs.fillColor = nil
+        lingLegs.strokeColor = CGColor(srgbRed: 0.22, green: 0.16, blue: 0.12, alpha: 0.95)
+        lingLegs.lineWidth = 0.55
+        lingBodies.fillColor = CGColor(srgbRed: 0.30, green: 0.22, blue: 0.16, alpha: 1)
+        lingBodies.strokeColor = CGColor(gray: 1, alpha: 0.35)
+        lingBodies.lineWidth = 0.4
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -91,7 +110,8 @@ final class OverlayView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     func updateContentsScale(_ scale: CGFloat) {
-        for l in [root, webLayer, spiderLayer, emoteLayer, hudLayer, strand, strandHalo] { l.contentsScale = scale }
+        for l in [root, webLayer, sacLayer, spiderLayer, emoteLayer, hudLayer, strand, strandHalo, lingThreads, lingLegs, lingBodies] { l.contentsScale = scale }
+        lastSac = nil
         for l in insectLayers.values { l.contentsScale = scale }
         for l in exuviaLayers.values { l.contentsScale = scale }
         lastWebRevision = -1
@@ -226,7 +246,37 @@ final class OverlayView: NSView {
 
         renderInsects(world: world, vis: vis, scale: scale)
         renderExuviae(world: world, vis: vis, scale: scale)
+        renderBrood(world: world, vis: vis, scale: scale)
         CATransaction.commit()
+    }
+
+    private func renderBrood(world: World, vis: Rect, scale: CGFloat) {
+        if let sac = world.save.eggSac, BroodRenderer.sacBounds(sac).intersects(vis) {
+            if sac != lastSac || sacLayer.isHidden {
+                lastSac = sac
+                let b = BroodRenderer.sacBounds(sac)
+                sacLayer.isHidden = false
+                sacLayer.frame = local(b)
+                sacLayer.contentsScale = scale
+                sacLayer.drawer = { ctx in
+                    ctx.translateBy(x: -b.minX, y: -b.minY)
+                    BroodRenderer.drawSac(sac, in: ctx)
+                }
+                sacLayer.setNeedsDisplay()
+            }
+        } else if !sacLayer.isHidden {
+            sacLayer.isHidden = true
+            sacLayer.contents = nil
+            lastSac = nil
+        }
+        if world.spiderlings.isEmpty {
+            if lingBodies.path != nil { lingBodies.path = nil; lingLegs.path = nil; lingThreads.path = nil }
+            return
+        }
+        let p = BroodRenderer.spiderlingPaths(world.spiderlings.filter { vis.insetBy(-40).contains($0.position) }, origin: screenOrigin)
+        lingBodies.path = p.bodies
+        lingLegs.path = p.legs
+        lingThreads.path = p.threads
     }
 
     private func renderInsects(world: World, vis: Rect, scale: CGFloat) {
@@ -301,6 +351,10 @@ final class OverlayView: NSView {
         spiderLayer.contents = nil
         webLayer.isHidden = true
         webLayer.contents = nil
+        sacLayer.isHidden = true
+        sacLayer.contents = nil
+        lastSac = nil
+        lingBodies.path = nil; lingLegs.path = nil; lingThreads.path = nil
         strand.path = nil
         strandHalo.path = nil
         insectLayers.values.forEach { $0.removeFromSuperlayer() }

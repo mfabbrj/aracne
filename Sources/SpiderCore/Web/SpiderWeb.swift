@@ -53,6 +53,31 @@ public struct WebBlueprint: Codable, Equatable, Sendable {
     /// nil = pre-1.3.0 free-hanging web; 2 = orb with anchor lines to the screen edges;
     /// 3 = corner web: anchors are [corner, end on edge 1, end on edge 2].
     public var layout: Int? = nil
+    /// Character of the web (density, neatness, decoration). nil = plain web from before 1.7.
+    public var style: WebStyle? = nil
+}
+
+public enum WebDecoration: String, Codable, Sendable {
+    case none
+    case zigzag     // stabilimentum: a white zigzag band through the hub
+    case cross      // four zigzag arms in an X
+    case word       // a short word written in silk
+}
+
+/// How a web turns out: shy spiders spin small dense webs, bold ones large open webs,
+/// old or starving spiders sloppier ones. Sometimes a decoration is added.
+public struct WebStyle: Codable, Equatable, Sendable {
+    public var ringDelta = 0
+    public var radialDelta = 0
+    /// 0 = neat, 1 = very irregular.
+    public var wobble = 0.0
+    public var decoration: WebDecoration = .none
+    public var word: String?
+
+    public init(ringDelta: Int = 0, radialDelta: Int = 0, wobble: Double = 0, decoration: WebDecoration = .none, word: String? = nil) {
+        self.ringDelta = ringDelta; self.radialDelta = radialDelta; self.wobble = wobble
+        self.decoration = decoration; self.word = word
+    }
 }
 
 /// Procedural orb web with a simplified Verlet tension simulation.
@@ -74,15 +99,21 @@ public final class SpiderWeb {
     public let createdAt: Date
 
     public var isComplete: Bool { stepsCompleted >= plan.count }
+    public var style: WebStyle { blueprint0.style ?? WebStyle() }
+    /// Unit direction of the decoration band: vertical on an orb, towards the open side on a corner web.
+    public var decorationAxis: Vec2 {
+        if blueprint0.layout == 3, let c = blueprint0.anchors.first { return (hub - c).normalized }
+        return Vec2(0, 1)
+    }
     public var buildProgress: Double { plan.isEmpty ? 1 : Double(stepsCompleted) / Double(plan.count) }
 
     // MARK: Construction
 
-    public convenience init(hub: Vec2, radius: Double, terrain: Terrain, seed: UInt64, config: SimulationConfig = .standard) {
+    public convenience init(hub: Vec2, radius: Double, terrain: Terrain, seed: UInt64, style: WebStyle? = nil, config: SimulationConfig = .standard) {
         var rng = SeededRandom(seed: seed)
         if let corner = SpiderWeb.cornerFrame(hub: hub, radius: radius, terrain: terrain, rng: &rng) {
             self.init(blueprint: WebBlueprint(seed: seed, hub: corner.hub, radius: radius, anchors: corner.frame,
-                                              stepsCompleted: 0, brokenThreads: [], createdAt: Date(), layout: 3), config: config)
+                                              stepsCompleted: 0, brokenThreads: [], createdAt: Date(), layout: 3, style: style), config: config)
             return
         }
         var anchors = SpiderWeb.edgeAnchors(hub: hub, radius: radius, terrain: terrain, rng: &rng)
@@ -96,7 +127,7 @@ public final class SpiderWeb {
             }
         }
         self.init(blueprint: WebBlueprint(seed: seed, hub: hub, radius: radius, anchors: anchors,
-                                          stepsCompleted: 0, brokenThreads: [], createdAt: Date(), layout: 2), config: config)
+                                          stepsCompleted: 0, brokenThreads: [], createdAt: Date(), layout: 2, style: style), config: config)
     }
 
     /// A hub close to two edges of its display gets a triangular web filling that corner.
@@ -145,8 +176,11 @@ public final class SpiderWeb {
         radius = blueprint.radius
         createdAt = blueprint.createdAt
         var rng = SeededRandom(seed: blueprint.seed)
-        let radialCount = Int(rng.range(Double(config.webRadialCount.lowerBound), Double(config.webRadialCount.upperBound) + 0.99))
-        let ringCount = Int(rng.range(Double(config.webRingCount.lowerBound), Double(config.webRingCount.upperBound) + 0.99))
+        let st = blueprint.style ?? WebStyle()
+        let radialCount = max(6, Int(rng.range(Double(config.webRadialCount.lowerBound), Double(config.webRadialCount.upperBound) + 0.99)) + st.radialDelta)
+        let ringCount = max(3, Int(rng.range(Double(config.webRingCount.lowerBound), Double(config.webRingCount.upperBound) + 0.99)) + st.ringDelta)
+        // Separate stream, so plain webs keep the exact geometry they always had.
+        var wob = SeededRandom(seed: blueprint.seed ^ 0x5EED_BEEF)
 
         func addNode(_ p: Vec2, pinned: Bool = false) -> Int {
             nodes.append(WebNode(p: p, prev: p, home: p, pinned: pinned)); return nodes.count - 1
@@ -209,7 +243,8 @@ public final class SpiderWeb {
         var ringNodes = [[Int]](repeating: [], count: radials)
         for (ri, a) in angles.enumerated() {
             for k in 0..<rings {
-                let f = innerF + (outerF - innerF) * (Double(k) + Double(ri) / Double(radials)) / Double(rings)
+                var f = innerF + (outerF - innerF) * (Double(k) + Double(ri) / Double(radials)) / Double(rings)
+                if st.wobble > 0 { f += wob.range(-1, 1) * st.wobble * 0.32 * (outerF - innerF) / Double(rings) }
                 ringNodes[ri].append(addNode(hub + Vec2.fromAngle(a, length: endRadius[ri] * min(f, 0.97))))
             }
         }

@@ -68,6 +68,10 @@ public enum WorldEvent: Sendable, Equatable {
     case hungerChanged(Int)          // 0 fed, 1 hungry, 2 starving
     case userReturned
     case focusChanged(Bool)
+    case eggSacLaid
+    case eggsHatched(Int)
+    case friendVisited(InsectSpecies)
+    case breakReminder
 }
 
 public enum GameKind: String, Codable, Sendable {
@@ -150,7 +154,7 @@ public enum SpiderExpression: Sendable, Equatable {
 
 /// A short reaction shown above the spider.
 public enum EmoteKind: String, Sendable, Equatable, CaseIterable {
-    case love, annoyed, angry, scared, alert, curious, sleepy, yum, proud, dizzy, hungry
+    case love, annoyed, angry, scared, alert, curious, sleepy, yum, proud, dizzy, hungry, coffee
 }
 
 extension EmoteKind {
@@ -163,6 +167,7 @@ extension EmoteKind {
         case .alert: return tr("Ha visto una preda", "Spotted prey")
         case .curious: return tr("Incuriosito", "Curious")
         case .hungry: return tr("Ha fame", "Hungry")
+        case .coffee: return tr("Ti ricorda di fare una pausa", "Reminds you to take a break")
         case .sleepy: return tr("Dorme", "Asleep")
         case .yum: return tr("Soddisfatto: ha mangiato", "Satisfied: just ate")
         case .proud: return tr("Orgoglioso", "Proud")

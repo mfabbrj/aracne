@@ -59,6 +59,10 @@ struct DashboardView: View {
                 }
             }
 
+            if let sac = model.save.eggSac {
+                EggBanner(sac: sac)
+            }
+
             if World.hungerLevel(s.hunger) > 0 {
                 HungerBanner(starving: World.hungerLevel(s.hunger) == 2) { model.controller.releaseInsect() }
             }
@@ -85,7 +89,7 @@ struct DashboardView: View {
                 Stat(title: tr("Età", "Age"), value: Format.duration(s.activeSeconds), symbol: "hourglass")
                 Stat(title: tr("Insieme oggi", "Together today"), value: Format.duration(model.save.calendar[DayKey.key(for: Date())] ?? 0), symbol: "sun.max")
                 Stat(title: tr("Insetti mangiati", "Insects eaten"), value: "\(s.insectsEaten)", symbol: "fork.knife")
-                Stat(title: tr("Specie scoperte", "Species found"), value: "\(model.save.bestiary.values.filter(\.isDiscovered).count) / \(InsectSpecies.allCases.count)", symbol: "book.closed")
+                Stat(title: tr("Specie scoperte", "Species found"), value: "\(model.save.bestiary.values.filter(\.isDiscovered).count) / \(InsectSpecies.prey.count)", symbol: "book.closed")
                 Stat(title: tr("Ragnatele tessute", "Webs woven"), value: "\(model.save.stats.websBuilt)", symbol: "circle.hexagongrid")
                 Stat(title: tr("Nato il", "Born on"), value: Format.date(s.birthDate), symbol: "calendar.badge.plus")
             }
@@ -312,6 +316,27 @@ struct Stat: View {
 }
 
 /// Shown while the spider is hungry: what it means and how to feed it.
+struct EggBanner: View {
+    let sac: EggSac
+    var body: some View {
+        let left = max(0, sac.hatchAt.timeIntervalSinceNow)
+        let h = Int((left / 3600).rounded(.up))
+        HStack(spacing: 12) {
+            Image(systemName: "circle.hexagongrid.circle.fill").font(.system(size: 28)).foregroundStyle(.brown)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(tr("Sacco di uova", "Egg sac")).font(.headline)
+                Text(left > 0 ? tr("Deposto vicino alla tela. I ragnetti nasceranno fra circa \(h) \(h == 1 ? "ora" : "ore"), mentre Aracne è aperta, e voleranno via col vento.",
+                                   "Laid next to the web. The spiderlings will hatch in about \(h) \(h == 1 ? "hour" : "hours"), while Aracne is open, and fly away on the wind.")
+                              : tr("Sta per schiudersi!", "About to hatch!"))
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
+        .padding(14)
+        .background(Color.brown.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
 struct HungerBanner: View {
     let starving: Bool
     let feed: () -> Void
