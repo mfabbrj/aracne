@@ -113,6 +113,49 @@ public enum EmoteRenderer {
                 ctx.addCurve(to: CGPoint(x: x, y: 13 + rise), control1: CGPoint(x: x + 2.5, y: 8 + rise), control2: CGPoint(x: x - 2.5, y: 11 + rise))
             }
             ctx.strokePath()
+        case .dream, .nightmare:
+            // Thought cloud: a dream (an insect, or the cursor) or a dark nightmare scribble.
+            let bob = sin(t * 2.2) * 1.0
+            let dark = e.kind == .nightmare
+            let fill = dark ? RGBA(0.42, 0.40, 0.48) : RGBA(0.94, 0.95, 1.0)
+            blob(ctx, Vec2(-10, -10 + bob * 0.3), 1.8, fill)
+            blob(ctx, Vec2(-6, -5 + bob * 0.5), 2.8, fill)
+            for (p, r) in [(Vec2(-2, 6), 7.5), (Vec2(8, 7), 7.0), (Vec2(3, 12), 7.0), (Vec2(3, 4), 8.5)] as [(Vec2, Double)] {
+                blob(ctx, p + Vec2(0, bob), r, fill)
+            }
+            ctx.setFillColor(fill.cg)
+            for (p, r) in [(Vec2(-2, 6), 6.6), (Vec2(8, 7), 6.1), (Vec2(3, 12), 6.1), (Vec2(3, 4), 7.6)] as [(Vec2, Double)] {
+                let c = p + Vec2(0, bob)
+                ctx.fillEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+            }
+            let mid = Vec2(3, 7 + bob)
+            if dark {
+                ctx.setStrokeColor(RGBA(0.12, 0.10, 0.14).cg)
+                ctx.setLineWidth(1.4)
+                ctx.move(to: (mid + Vec2(-7, 1)).cg)
+                for k in 1...7 { ctx.addLine(to: (mid + Vec2(-7 + Double(k) * 2, (k % 2 == 0 ? 1.0 : -1.0) * 3 * (0.6 + 0.4 * sin(t * 9 + Double(k))))).cg) }
+                ctx.strokePath()
+                ctx.setFillColor(RGBA(1.0, 0.85, 0.2).cg)
+                let bolt = CGMutablePath()
+                bolt.addLines(between: [CGPoint(x: 12, y: -2), CGPoint(x: 9, y: -8), CGPoint(x: 11.5, y: -8), CGPoint(x: 8.5, y: -14), CGPoint(x: 14, y: -6), CGPoint(x: 11.5, y: -6)])
+                bolt.closeSubpath()
+                outlined(ctx, bolt, RGBA(1.0, 0.85, 0.2), width: 1)
+            } else if let s = e.dream {
+                ctx.saveGState()
+                ctx.translateBy(x: mid.x, y: mid.y)
+                let k = 11 / max(s.size, 8)
+                ctx.scaleBy(x: k, y: k)
+                InsectRenderer.draw(Insect.portrait(s, at: .zero, heading: .pi / 2), in: ctx)
+                ctx.restoreGState()
+            } else {
+                // The cursor arrow.
+                let a = CGMutablePath()
+                a.addLines(between: [CGPoint(x: mid.x - 3, y: mid.y + 6), CGPoint(x: mid.x - 3, y: mid.y - 5), CGPoint(x: mid.x, y: mid.y - 2),
+                                     CGPoint(x: mid.x + 2.5, y: mid.y - 6.5), CGPoint(x: mid.x + 4, y: mid.y - 5.5), CGPoint(x: mid.x + 1.5, y: mid.y - 1),
+                                     CGPoint(x: mid.x + 5, y: mid.y - 1)])
+                a.closeSubpath()
+                outlined(ctx, a, RGBA(1, 1, 1), width: 1.2)
+            }
         case .dizzy:
             for i in 0..<3 {
                 let a = t * 5 + Double(i) * 2 * .pi / 3

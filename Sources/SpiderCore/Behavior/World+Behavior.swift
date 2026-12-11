@@ -21,6 +21,9 @@ extension World {
         i.secondsSinceGroom = secondsSinceGroom
         i.secondsSinceHang = secondsSinceHang
         i.pendingMolt = s.pendingMolt
+        i.affection = affection
+        i.wary = isWary
+        if batteryIsLow { i.energy = min(i.energy, 0.12) }
 
         if let c = cursorPerceived {
             i.cursorEnabled = true
@@ -32,7 +35,7 @@ extension World {
             i.cursorEnabled = false
         }
 
-        let catchable = insects.filter { $0.isCatchable }
+        let catchable = insects.filter { $0.isCatchable && wantsPrey($0) }
         i.insectsVisible = catchable.count
         i.playBoost = game == nil ? 0 : 0.9
         i.insectStuckInWeb = catchable.contains { $0.isStuck }
@@ -72,7 +75,8 @@ extension World {
     }
 
     func considerSwitch() {
-        guard !state.isCommitted, state != .escaping, layingSpot == nil, breakPhase != 1 else { return }
+        guard !state.isCommitted, state != .escaping, layingSpot == nil, breakPhase != 1, cleaningId == nil,
+              courtTimer <= 0, stretchTimer <= 0 else { return }
         let input = makeBrainInput()
         let (best, bestScore) = BehaviorSelector.best(input, excluding: cooldownExcluded())
         let current = BehaviorSelector.score(state, input) ?? -1
@@ -100,6 +104,7 @@ extension World {
         if prev != next { lastExit[prev] = simTime }
         exit(prev, to: next)
         if next != .resting { companionSpot = nil }
+        if prev == .sleeping && next != .sleeping && ![.startled, .held, .falling, .escaping].contains(next) { beginStretch() }
         state = next
         stateTime = 0
         seqPhase = 0
@@ -185,6 +190,10 @@ extension World {
         let run = config.runSpeed
         seqTimer += dt
         if let cmd = broodCommand(dt: dt) { return cmd }
+        if let cmd = cleanCommand(dt: dt) { return cmd }
+        if let cmd = courtCommand(dt: dt) { return cmd }
+        if let cmd = pluckCommand(dt: dt) { return cmd }
+        if let cmd = stretchCommand(dt: dt) { return cmd }
         if let cmd = breakCommand(dt: dt) { return cmd }
         if let g = game, g.kind == .hide, g.hidden, let spot = g.hideSpot, state != .held, state != .falling {
             return hidingCommand(g, spot: spot)
@@ -372,7 +381,7 @@ extension World {
 
     private func pickPrey() -> Int? {
         if let g = game, g.kind == .lure, let id = g.lureId, insectIndex(id) != nil { return id }
-        let candidates = insects.filter { $0.isCatchable }
+        let candidates = insects.filter { $0.isCatchable && wantsPrey($0) }
         if let stuck = candidates.filter({ $0.isStuck }).min(by: { $0.position.distance(to: body.position) < $1.position.distance(to: body.position) }) {
             return stuck.id
         }
@@ -411,8 +420,9 @@ extension World {
         let prey = insects[idx]
         switch seqPhase {
         case 0:
-            if prey.isStuck {
+            if case .stuck(let node) = prey.phase {
                 // Bite and wrap the prey in the web.
+                wrapNode = node
                 insects[idx].phase = .wrapped
                 seqPhase = 10; seqTimer = 0
                 save.stats.huntsSucceeded += 1
@@ -467,11 +477,17 @@ extension World {
         default:
             // Wrapping in the web.
             if let w = web, case .stuck(let node) = prey.phase { insects[idx].position = w.nodes[node].p }
-            insects[idx].wrap = min(1, seqTimer / 2.4)
+            insects[idx].wrap = max(insects[idx].wrap, min(1, seqTimer / 2.4))
             var cmd = MotorCommand(faceTarget: prey.position)
             cmd.posture.groom = .frontLegs
             if seqTimer.truncatingRemainder(dividingBy: 0.4) < dt { emit(.silkLaid) }
-            if seqTimer > 2.4 { beginEating() }
+            if seqTimer > 2.4 {
+                if let node = wrapNode, shouldStore(insects[idx]) {
+                    insects[idx].phase = .stuck(node: node)
+                    storePrey(at: idx)
+                    finish()
+                } else { beginEating() }
+            }
             return cmd
         }
     }
@@ -747,6 +763,16 @@ extension World {
             if r < 0.04 { s.decoration = .word; s.word = webWord() }
             else if r < 0.12 { s.decoration = .cross }
             else if r < 0.32 { s.decoration = .zigzag }
+        }
+        // Shape in a corner: triangle, round or a tangled cobweb; orbs are sometimes oval.
+        let shape = rng.unit()
+        s.shape = shape < 0.45 ? .triangle : shape < 0.8 ? .orb : .tangle
+        if s.shape == .tangle {
+            s.decoration = .none
+            s.word = nil
+        } else if rng.chance(0.45) {
+            s.aspect = rng.range(1.08, 1.2)
+            s.tilt = (rng.chance(0.5) ? 0 : .pi / 2) + rng.range(-0.25, 0.25)
         }
         return s
     }

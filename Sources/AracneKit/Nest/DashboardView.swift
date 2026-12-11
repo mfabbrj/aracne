@@ -76,6 +76,13 @@ struct DashboardView: View {
                         Meter(label: tr("Energia", "Energy"), value: s.energy, tint: .green)
                         Meter(label: tr("Serenità", "Calmness"), value: 1 - model.fear, tint: .blue)
                         Meter(label: tr("Pazienza", "Patience"), value: 1 - model.anger, tint: .red)
+                        Meter(label: tr("Affetto per te", "Affection for you"), value: model.save.affection ?? 0.5, tint: .pink,
+                              caption: affectionWord(model.save.affection ?? 0.5))
+                        if let until = model.save.waryUntil, until > Date() {
+                            Label(tr("Giornataccia: troppi spaventi. Ti tiene d'occhio e rifiuta le coccole finché non gli dai da mangiare con la tua mano.",
+                                     "Rough day: too many frights. It keeps an eye on you and refuses cuddles until you feed it by hand."), systemImage: "cloud.bolt")
+                                .font(.callout).foregroundStyle(.secondary)
+                        }
                         if s.pendingMolt {
                             Label(tr("Pronto per la muta: la affronterà appena sarà tranquillo e riposato.",
                                      "Ready to molt: it will do it as soon as it is calm and rested."), systemImage: "sparkles")
@@ -92,6 +99,12 @@ struct DashboardView: View {
                 Stat(title: tr("Specie scoperte", "Species found"), value: "\(model.save.bestiary.values.filter(\.isDiscovered).count) / \(InsectSpecies.prey.count)", symbol: "book.closed")
                 Stat(title: tr("Ragnatele tessute", "Webs woven"), value: "\(model.save.stats.websBuilt)", symbol: "circle.hexagongrid")
                 Stat(title: tr("Nato il", "Born on"), value: Format.date(s.birthDate), symbol: "calendar.badge.plus")
+                Stat(title: tr("In dispensa", "In the larder"), value: "\(model.save.larder?.count ?? 0)", symbol: "shippingbox")
+                if let u = World.usualHours(model.save) {
+                    Stat(title: tr("Le tue abitudini", "Your habits"), value: String(format: "%02d:00 – %02d:00", u.start, u.end % 24), symbol: "clock")
+                        .help(tr("Ti aspetta sveglio all'ora in cui arrivi di solito e va a dormire verso l'ora in cui smetti.",
+                                 "It waits for you awake when you usually arrive and goes to bed around when you usually stop."))
+                }
             }
 
             GamesCard(model: model)
@@ -316,6 +329,11 @@ struct Stat: View {
 }
 
 /// Shown while the spider is hungry: what it means and how to feed it.
+private func affectionWord(_ v: Double) -> String {
+    v > 0.8 ? tr("Inseparabili", "Inseparable") : v > 0.6 ? tr("Affezionato", "Fond of you") : v > 0.4 ? tr("Amici", "Friends")
+        : v > 0.25 ? tr("Diffidente", "Wary") : tr("Distante", "Distant")
+}
+
 struct EggBanner: View {
     let sac: EggSac
     var body: some View {

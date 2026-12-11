@@ -95,6 +95,33 @@ public final class World {
     var diaryTimer = 60.0
     var lastTornDiary = -100.0
     var screenAway = 0.0
+    // Behaviour details: larder, litter, trails, vibrations, courtship, bond, habits, sleep, battery.
+    public internal(set) var litter: [WebLitter] = []
+    var litterSerial = 0
+    var litterTimer = 1800.0
+    var cleanCheck = 15.0
+    var cleaningId: Int?
+    var cleanTimer = 0.0
+    var cleanWalk = 0.0
+    public internal(set) var trail: [TrailPoint] = []
+    public internal(set) var trailRevision = 0
+    var wrapNode: Int?
+    var pluckTimer = 0.0
+    var pluckAt: Vec2?
+    var lastWebFeel = -100.0
+    var courtTimer = 0.0
+    var courtFace: Vec2?
+    var sinceInteraction = 0.0
+    var upsetTimes: [Double] = []
+    var lastUserCut = -100.0
+    var habitTimer = 5.0
+    var lastHabitDay: String?
+    var batteryLowState = false
+    var dreamTimer = 40.0
+    var twitchTimer = 0.0
+    var stretchTimer = 0.0
+    var yawn = 0.0
+    var lastDropTime = -100.0
     /// First name of the user, written in silk now and then (local only).
     public var userFirstName: String?
 
@@ -132,13 +159,15 @@ public final class World {
             web = SpiderWeb(blueprint: bp, config: config)
         }
         self.save.web = web?.blueprint
+        restoreLarder()
     }
 
     /// Pre-1.3.0 webs hang in the void; 1.3.x round webs in a corner are now triangular corner webs.
     static func isCurrentLayout(_ bp: WebBlueprint, _ t: Terrain) -> Bool {
         switch bp.layout {
-        case 3: return true
+        case 3, 5: return true
         case 2:
+            if bp.style?.shape == .orb { return true }
             var r = SeededRandom(seed: 1)
             return SpiderWeb.cornerFrame(hub: bp.hub, radius: bp.radius, terrain: t, rng: &r) == nil
         default: return false
@@ -320,6 +349,14 @@ public final class World {
         updateBreak(dt: dt)
         updateScreens(dt: dt)
         updateDiary(dt: dt)
+        updateLitter(dt: dt)
+        updateTrail(dt: dt)
+        updateWebFeel()
+        updateBond(dt: dt)
+        updateHabits(dt: dt)
+        updateBattery()
+        updateSleep(dt: dt)
+        if simTime - lastDropTime < 12 && body.isGrounded { afterLanding() }
 
         reevalTimer -= dt
         if reevalTimer <= 0 {
@@ -327,6 +364,7 @@ public final class World {
             considerSwitch()
         }
         var command = routed(runState(dt: dt))
+        if twitchTimer > 0 { command.posture.alert = max(command.posture.alert, 0.7 * abs(sin(simTime * 30))) }
 
         let speedMul = save.settings.movementSpeed * hungerSpeedFactor
         if hungerLevel == 2 { command.posture.crouch = max(command.posture.crouch, 0.3) }   // droopy when starving
@@ -354,6 +392,8 @@ public final class World {
         pendingEvents.append(e)
         react(to: e)
         recordDiary(e)
+        bondReact(e)
+        if e == .dropped { lastDropTime = simTime }
     }
 
     // MARK: Needs, time and progression
@@ -521,12 +561,13 @@ public final class World {
                 insects[i].velocity = .zero
                 w.pluck(at: insects[i].position, strength: 2.5, radius: w.radius * 0.8)
                 emit(.insectStuckInWeb(insects[i].species))
+                feelVibration(at: insects[i].position)
             }
             if case .stuck(let node) = insects[i].phase, let w = web {
                 insects[i].position = w.nodes[node].p
                 if rng.chance(dt * 1.5) { w.pluck(at: insects[i].position, strength: 0.8 * insects[i].struggle, radius: 40) }
                 // Large insects can tear free if left alone long enough.
-                if insects[i].age > insects[i].lifetime + 40 && rng.chance(dt * 0.02 * insects[i].species.size / 10) && targetInsect != insects[i].id {
+                if !insects[i].stored && insects[i].age > insects[i].lifetime + 40 && rng.chance(dt * 0.02 * insects[i].species.size / 10) && targetInsect != insects[i].id {
                     w.cut(from: insects[i].position + Vec2(-6, -6), to: insects[i].position + Vec2(6, 6))
                     insects[i].phase = .leaving
                     emit(.insectEscaped(insects[i].species))
@@ -560,6 +601,8 @@ public final class World {
     func consume(insectAt idx: Int) {
         let ins = insects[idx]
         insects.remove(at: idx)
+        if ins.stored { takeFromLarder(ins.species) }
+        hangTrophy(for: ins.species)
         var s = save.spider
         s.hunger = max(0, s.hunger - ins.species.nutrition)
         s.insectsEaten += 1
@@ -633,6 +676,9 @@ public final class World {
         activeSilk = nil
         emit(.webAbandoned)
         save.appendHistory(HistoryEvent(date: perception.date, kind: .webDestroyed, detail: detail ?? tr("Ragnatela abbandonata", "Web abandoned")), cap: config.maxHistoryEvents)
+        insects.removeAll { $0.stored }
+        save.larder = nil
+        save.trophies = nil
         for i in insects.indices where insects[i].isStuck { insects[i].phase = .leaving }
     }
 
@@ -647,7 +693,7 @@ public final class World {
         default: palpRate = 2 + save.settings.randomAnimationFrequency * 2
         }
         palpPhase += dt * palpRate
-        let chelTarget = state == .eating ? 0.5 + 0.5 * sin(simTime * 6) : (state == .attacking ? 1 : 0)
+        let chelTarget = yawn > 0 ? 1 : state == .eating ? 0.5 + 0.5 * sin(simTime * 6) : (state == .attacking ? 1 : 0)
         chelicerae = damp(chelicerae, chelTarget, rate: 10, dt: dt)
         teneral = max(0, teneral - dt / 150)
         petGlow = max(0, petGlow - dt / 3)

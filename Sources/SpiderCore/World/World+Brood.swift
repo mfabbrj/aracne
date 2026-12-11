@@ -45,7 +45,7 @@ extension World {
         guard let w = web else { return nil }
         let bp = w.blueprint
         let edge: Vec2
-        if bp.layout == 3, let c = bp.anchors.first { edge = c }
+        if bp.layout == 3 || bp.layout == 5, let c = bp.anchors.first { edge = c }
         else if let top = bp.anchors.max(by: { $0.y < $1.y }) { edge = top }
         else { return nil }
         let spot = edge + (w.hub - edge).normalized * 34 * max(body.scale, 0.8)

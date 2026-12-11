@@ -1,5 +1,37 @@
 # Changelog
 
+## [1.8.0] — 2026-12-11
+
+### Added
+- Web shapes: each new web gets a random shape. It may be a triangular corner web, a round orb tucked into a corner or set along an edge, slightly oval or tilted, or a tangled cobweb packed into a corner with sticky gumfoot threads down to the edges. Every shape is anchored to the screen edges, never to empty space.
+- Larder: when the spider is not hungry it wraps a stuck insect and leaves it hanging in the web for later (at most four). Once it is hungry again it eats them first.
+- Web cleaning: leaves, petals and fluff drift into the web now and then; the spider walks over and picks them off. If a web gets too dirty it leaves it and spins a new one.
+- Trophies: a rare insect leaves a souvenir hanging on the web (a wing, a mandible, a glowing firefly), at most three per web.
+- Silk trails: faint threads stay where the spider has walked and fade over a few minutes. They can be turned off in Settings → Behaviour.
+- Feeling the web: the spider turns towards anything that lands in its web, and plucks a thread when the cursor moves over it.
+- Courtship: the spider and its lodger may dance for each other instead of quarrelling. How they get on changes over time.
+- Affection: cuddles, games and hand feeding make the spider fonder of you. It then follows the cursor more and likes being petted more. Affection fades slowly if you ignore it for a long time. A meter in the Den shows it.
+- Bad days: if you scare, drag or cut its web several times in a few minutes, the spider stays wary for an hour. It refuses cuddles, keeps its distance and may have nightmares. Hand feeding makes it forgive you.
+- Your habits: after a few days the spider learns when you usually work. It waits for you in the morning and goes to sleep in the evening.
+- Dreams: while asleep the spider dreams of its best catch of the day, or has a nightmare after a bad day.
+- Waking up: the spider stretches its front legs, yawns and shakes itself; after a fall it checks its legs.
+- Battery: when your Mac's battery is low and not charging, the spider slows down, rests more and the frame rate is capped. Only the battery level and the power source are read.
+
+### Aggiunto
+- Forme della tela: ogni nuova tela ha una forma casuale. Può essere una tela triangolare d'angolo, una tela rotonda infilata in un angolo o lungo un bordo, anche un po' ovale o inclinata, oppure una tela a groviglio nell'angolo con fili appiccicosi che scendono fino ai bordi. Ogni forma è ancorata ai bordi dello schermo, mai al vuoto.
+- Dispensa: quando non ha fame il ragno impacchetta un insetto impigliato e lo lascia appeso nella tela per dopo (al massimo quattro). Quando torna ad avere fame, mangia prima quelli.
+- Pulizia della tela: ogni tanto foglie, petali e lanugine finiscono nella tela e il ragno va a toglierli. Se la tela diventa troppo sporca la abbandona e ne tesse una nuova.
+- Trofei: un insetto raro lascia un ricordo appeso alla tela (un'ala, una mandibola, una lucciola che brilla), al massimo tre per tela.
+- Fili di seta: dove il ragno cammina restano fili sottili che svaniscono in pochi minuti. Si possono disattivare in Impostazioni → Comportamento.
+- Sentire la tela: il ragno si gira verso qualunque cosa tocchi la sua tela, e pizzica un filo quando ci passi sopra col cursore.
+- Corteggiamento: il ragno e il coinquilino a volte ballano l'uno per l'altro invece di litigare. Come vanno d'accordo cambia col tempo.
+- Affetto: coccole, giochi e imboccate rendono il ragno più affezionato. Allora segue di più il cursore e si fa coccolare più volentieri. Se lo trascuri a lungo l'affetto cala piano piano. Nella Tana un indicatore lo mostra.
+- Giornate storte: se in pochi minuti lo spaventi, lo trascini o gli tagli la tela più volte, il ragno resta diffidente per un'ora. Rifiuta le coccole, sta alla larga e può fare incubi. Imboccarlo lo fa perdonare.
+- Le tue abitudini: dopo qualche giorno il ragno impara quando lavori di solito. La mattina ti aspetta e la sera va a dormire.
+- Sogni: mentre dorme il ragno sogna la preda migliore della giornata, o fa un incubo dopo una giornata storta.
+- Risveglio: il ragno stira le zampe anteriori, sbadiglia e si scrolla; dopo una caduta controlla le zampe.
+- Batteria: quando la batteria del Mac è scarica e non in carica, il ragno rallenta, riposa di più e il frame rate viene limitato. Si leggono solo il livello della batteria e la fonte di alimentazione.
+
 ## [1.7.0] — 2026-12-11
 
 ### Added

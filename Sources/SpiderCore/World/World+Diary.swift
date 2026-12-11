@@ -51,6 +51,13 @@ extension World {
         case .breakReminder: editDiary { $0.breaks += 1 }
         case .hungerChanged(let l) where l == 2: editDiary { $0.hungry = true }
         case .userReturned: editDiary { $0.greetings += 1 }
+        case .preyStored: editDiary { $0.stored += 1 }
+        case .webCleaned: editDiary { $0.cleaned += 1 }
+        case .courtship(let n): editDiary { $0.dances.append(n) }
+        case .badDay: editDiary { $0.badDay = true }
+        case .batteryLow: editDiary { $0.batteryNap = true }
+        case .trophyHung(let s): editDiary { $0.trophies.append(s) }
+        case .waitedForYou: editDiary { $0.waited = true }
         default: break
         }
     }

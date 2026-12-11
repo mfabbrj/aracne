@@ -134,6 +134,16 @@ Ogni zampa ha un'anatomia nel sistema del corpo (anca, posizione di riposo del p
 - Più monitor (`World+Screens`): `routed` sostituisce la destinazione su un altro display con il punto d'uscita sul bordo in comune (`Terrain.crossing`) e da lì fa saltare il ragno oltre la giuntura (barra dei menu, Dock, cornici fino a 60 pt). `updateScreens` lo porta sul display della finestra attiva dopo 2,5 minuti.
 - Widget: target `AracneWidget` (WidgetKit, sandbox), impacchettato in `Contents/PlugIns/AracneWidget.appex` da `build_app.sh` e firmato prima dell'app. Può leggere solo `Application Support/Aracne/Widget/`, dove `WidgetBridge` scrive `status.json` e `spider.png` quando cambia qualcosa di visibile, poi chiama `WidgetCenter.reloadAllTimelines()`.
 
+## Vita quotidiana e legame
+
+- Comandi prioritari: `runState` prova in ordine `broodCommand`, `cleanCommand`, `courtCommand`, `pluckCommand`, `stretchCommand`, `breakCommand`; `considerSwitch` non interrompe queste sequenze.
+- Dispensa (`World+Larder`): finito l'impacchettamento, se `shouldStore` (sazio, meno di 4 in dispensa) l'insetto torna `.stuck` con `stored = true` e resta nella tela; `wantsPrey` lo ignora finché la fame non supera 0,5. `SaveData.larder` lo ricrea al riavvio. Trofei: `hangTrophy` su un raggio della tela, legati al seme della tela (`SaveData.trophies`).
+- Pulizia (`World+Litter`): `WebLitter` si attacca a un nodo; `cleanCommand` porta il ragno lì, poi il detrito cade. Con 4 detriti la tela viene abbandonata. `OverlayView` disegna ogni detrito una volta e poi lo sposta con la trasformazione del layer.
+- Fili e vibrazioni (`World+Trail`): un punto ogni 18 px, 240 s di vita, tetto 600; tre `StrandLayer` per fasce d'età, ricostruiti solo quando cambia `trailRevision`. `feelVibration` gira il ragno verso la cattura; `updateWebFeel` e `pluckCommand` reagiscono al cursore sopra la tela.
+- Legame (`World+Bond`): `affection` in [0,1] sale con coccole, giochi e imboccate e scende dopo 3 ore senza interazioni (minimo 0,25); entra in `BrainInput` e in `pettingLiking`. Quattro spaventi, trascinamenti o tagli in 10 minuti impostano `waryUntil` a un'ora. `hourly` (24 valori, ×0,9 ogni giorno) dà `usualHours` dopo 3 giorni: saluto al mattino, sonno la sera. Batteria (`SystemMonitor.battery`, IOKit.ps) sotto il 15% e non in carica: energia limitata e 30 fps.
+- Sonno (`World+Sleep`): sogni e incubi come `Emote` con il ritratto dell'insetto; stiramento al risveglio e controllo delle zampe dopo un atterraggio.
+- Corteggiamento (`World+Rival`): `companionAffinity` decide tra danza e disputa.
+
 ## Motore comportamentale
 
 Macchina a stati con selezione per utilità:
@@ -175,6 +185,8 @@ stateDiagram-v2
 - **Personalità**: `Personality.derive(from: BehaviorStats)` è un rapporto bayesiano tra prove a favore e contro, con un prior neutro, quindi pochi eventi non bastano a portare un tratto all'estremo. Le prove sono vere: fughe dal cursore, avvicinamenti, prede ignorate, tempo attivo di notte e di giorno, coccole, finestre indagate.
 
 ## Ragnatela
+
+Forme (`WebShape` in `WebStyle`): triangolo d'angolo (45%, layout 3), tela rotonda (35%, layout 2, anche in un angolo), groviglio (20%, layout 5). Le tele rotonde possono essere ovali (`aspect`, `tilt`); la scala ellittica riduce soltanto il raggio, così ogni filo resta dentro la tela ancorata ai bordi. `buildTangle` fissa dei punti sui due bordi dell'angolo, lega ogni nodo interno al punto più vicino e cala i fili appiccicosi fino al bordo.
 
 `webSite()` sceglie il centro in un angolo o lungo un bordo di un display e scarta i siti con meno di tre ancoraggi possibili. `SpiderWeb.edgeAnchors` lancia 72 raggi dal centro e tiene i punti in cui il bordo del display è raggiungibile, ben distanziati: ogni filo di ancoraggio finisce sul bordo dello schermo. Lontano dai bordi resta il vecchio ripiego con ancoraggi liberi.
 

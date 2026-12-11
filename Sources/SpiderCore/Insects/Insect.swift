@@ -33,6 +33,17 @@ public struct Insect: Sendable, Identifiable {
     var dartPause: Double = 0
     let noise: SmoothNoise
     var noticedBySpider = false
+    /// Wrapped and kept in the web for later (larder).
+    public var stored = false
+
+    /// A still insect for icons and dream bubbles.
+    public static func portrait(_ species: InsectSpecies, at p: Vec2, heading: Double = .pi / 2) -> Insect {
+        var r = SeededRandom(seed: 1)
+        var i = Insect(id: 0, species: species, position: p, exit: p, rng: &r)
+        i.heading = heading
+        i.wingPhase = .pi / 3
+        return i
+    }
 
     public var isCatchable: Bool {
         switch phase {
@@ -70,7 +81,7 @@ public struct Insect: Sendable, Identifiable {
             struggle = phase == .carried ? 0.7 : 0
             return
         case .stuck:
-            struggle = 0.5 + 0.5 * abs(noise.value(age * 6))
+            struggle = stored ? 0 : 0.5 + 0.5 * abs(noise.value(age * 6))
             return
         case .grabbed, .wrapped:
             struggle = phase == .grabbed ? 0.6 : 0.15 * abs(noise.value(age * 3))

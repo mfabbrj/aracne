@@ -133,6 +133,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var breakMinutes = 50
     /// Webs sometimes carry a zigzag decoration or a word.
     public var webDecorations = true
+    /// Faint draglines left behind while walking.
+    public var showTrails = true
 
     public init() {}
 
@@ -183,6 +185,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         breakReminder = v(.breakReminder, d.breakReminder)
         breakMinutes = v(.breakMinutes, d.breakMinutes)
         webDecorations = v(.webDecorations, d.webDecorations)
+        showTrails = v(.showTrails, d.showTrails)
     }
 
     /// Effective desktop sensing switches after privacy mode is applied.

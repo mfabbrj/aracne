@@ -23,6 +23,7 @@ final class GameController {
     private var lastBackupDay = ""
     private var cachedIdle = 0.0
     private var cachedHour = 12.0
+    private var cachedBattery: (level: Double?, charging: Bool) = (nil, true)
     private var cursorPrev: Vec2?
     private var focusHotKey: GlobalHotKey?
     private var scrollMonitors: [Any] = []
@@ -190,6 +191,7 @@ final class GameController {
         cachedIdle = settings.sensesIdle ? SystemMonitor.userIdleSeconds() : 0
         let comps = Calendar.current.dateComponents([.hour, .minute], from: Date())
         cachedHour = Double(comps.hour ?? 12) + Double(comps.minute ?? 0) / 60
+        cachedBattery = SystemMonitor.battery()
         dailyBackup()
         notifyListeners()
     }
@@ -200,6 +202,8 @@ final class GameController {
         let m = NSEvent.mouseLocation
         let cursor = Vec2(Double(m.x), Double(m.y))
         var p = Perception(cursor: cursor, userIdleSeconds: cachedIdle, date: Date(), hour: cachedHour)
+        p.battery = cachedBattery.level
+        p.charging = cachedBattery.charging
         if settings.sensesWindows {
             p.windows = windowObserver.snapshot.windows
             p.activeWindow = windowObserver.snapshot.front
@@ -223,7 +227,9 @@ final class GameController {
     }
 
     private func targetFPS() -> Int {
-        let maxFPS = settings.energyMode.maxFPS
+        var maxFPS = settings.energyMode.maxFPS
+        // Nearly flat battery: the spider is sleepy and the app saves power too.
+        if (cachedBattery.level ?? 1) < 0.15 && !cachedBattery.charging { maxFPS = min(maxFPS, 30) }
         switch world.activity {
         case .high: return maxFPS
         case .normal: return min(maxFPS, 30)
@@ -337,6 +343,15 @@ final class GameController {
                 important = true
             case .breakReminder:
                 env.sound.play(.chime, gain: 0.3)
+            case .preyStored, .webCleaned, .badDay, .waitedForYou, .batteryLow, .batteryCharged:
+                important = true
+            case .courtship:
+                env.sound.play(.chime, gain: 0.25)
+                autoPhoto(.rareBehavior, caption: tr("Danza sui fili", "Dancing on the threads"))
+                important = true
+            case .trophyHung(let s):
+                autoPhoto(.rareBehavior, caption: tr("Un ricordo: ", "A souvenir: ") + s.displayName)
+                important = true
             case .focusChanged:
                 env.sound.enabled = settings.soundEnabled && !world.isFocusing
                 important = true
@@ -533,6 +548,15 @@ final class GameController {
         guard Date().timeIntervalSince(lastDispute) > 45, world.canDispute, c.canDispute,
               world.body.position.distance(to: c.body.position) < reach else { return }
         lastDispute = Date()
+        // Sometimes they court instead of fighting; the more they get on, the more often.
+        if Double.random(in: 0...1) < 0.3 + world.companionAffinity * 0.5 {
+            world.courtship(partner: c.body.position, partnerName: c.spider.name)
+            c.courtship(partner: world.body.position, partnerName: displayName)
+            world.adjustAffinity(0.08)
+            notifyListeners()
+            return
+        }
+        world.adjustAffinity(-0.03)
         let mainWins = world.disputeStrength + Double.random(in: 0...0.35) >= c.disputeStrength + Double.random(in: 0...0.35)
         world.territoryDispute(rival: c.body.position, rivalName: c.spider.name, won: mainWins)
         c.territoryDispute(rival: world.body.position, rivalName: displayName, won: !mainWins)

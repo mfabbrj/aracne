@@ -99,6 +99,16 @@ public enum HistoryKind: String, Codable, Sendable {
     case eggs, visit
 }
 
+public struct Trophy: Codable, Equatable, Sendable {
+    public var species: InsectSpecies
+    public var anchor: Vec2
+    public var webSeed: UInt64
+
+    public init(species: InsectSpecies, anchor: Vec2, webSeed: UInt64) {
+        self.species = species; self.anchor = anchor; self.webSeed = webSeed
+    }
+}
+
 public struct EggSac: Codable, Equatable, Sendable {
     public var laidAt: Date
     public var hatchAt: Date
@@ -157,6 +167,21 @@ public struct SaveData: Codable, Equatable, Sendable {
     public var diary: [String: DiaryDay]?
     /// Friendly visitors seen, by species.
     public var visits: [InsectSpecies: Int]?
+    /// Wrapped prey kept in the web for later.
+    public var larder: [InsectSpecies]?
+    /// Bond with the user, 0…1 (nil = 0.5).
+    public var affection: Double?
+    /// Bond with the lodger, 0…1.
+    public var companionAffinity: Double?
+    /// Seconds of presence per hour of the day, slowly fading (habits).
+    public var hourly: [Double]?
+    /// Days on which the morning greeting and the evening bedtime already happened.
+    public var habitGreetDay: String?
+    public var habitSleepDay: String?
+    /// After a bad day the spider stays wary until then (or until you feed it).
+    public var waryUntil: Date?
+    /// Souvenirs of rare prey hanging by the current web.
+    public var trophies: [Trophy]?
 
     public init(spider: SpiderRecord = SpiderRecord(), settings: AppSettings = AppSettings()) {
         schemaVersion = SaveData.currentSchemaVersion

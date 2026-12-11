@@ -29,6 +29,34 @@ extension World {
         body.isGrounded && game == nil && !isFocusing && !state.isCommitted && state != .sleeping && state != .escaping
     }
 
+    /// Bond with the lodger, 0…1 (kept by the main spider).
+    public var companionAffinity: Double { save.companionAffinity ?? 0 }
+
+    public func adjustAffinity(_ d: Double) { save.companionAffinity = (companionAffinity + d).clamped(0, 1) }
+
+    /// Courtship drumming: it faces the other spider and taps the silk with its front legs.
+    public func courtship(partner: Vec2, partnerName: String) {
+        enter(.idle)
+        seqDuration = 6
+        courtTimer = 5
+        courtFace = partner
+        show(.love, duration: 2.4, force: true)
+        emit(.courtship(partnerName))
+        save.appendHistory(HistoryEvent(date: perception.date, kind: .rare, detail: tr("Danza sui fili con \(partnerName)", "Danced on the threads with \(partnerName)")),
+                           cap: config.maxHistoryEvents)
+    }
+
+    func courtCommand(dt: Double) -> MotorCommand? {
+        guard courtTimer > 0 else { return nil }
+        guard state == .idle else { courtTimer = 0; return nil }
+        courtTimer -= dt
+        var cmd = MotorCommand(faceTarget: courtFace)
+        cmd.posture.frontRaise = 0.3 + 0.7 * abs(sin(simTime * 14))
+        cmd.posture.alert = 0.4
+        if let w = web, body.position.distance(to: w.hub) < w.radius, rng.chance(dt * 6) { w.pluck(at: body.position, strength: 0.6, radius: 40) }
+        return cmd
+    }
+
     /// Outcome of a territory dispute with the other spider standing at `rival`.
     public func territoryDispute(rival: Vec2, rivalName: String, won: Bool) {
         if won {

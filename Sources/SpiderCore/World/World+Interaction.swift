@@ -97,6 +97,7 @@ extension World {
         guard save.settings.webBreakingEnabled, let w = web else { return 0 }
         let n = w.cut(from: a, to: b)
         guard n > 0 else { return 0 }
+        lastUserCut = simTime
         emit(.webDamaged(threads: n))
         if body.position.distance(to: w.hub) < w.radius * 1.3 {
             startle(source: b, strength: 0.1 + Double(n) * 0.03)

@@ -1,4 +1,5 @@
 import AppKit
+import IOKit.ps
 import CoreGraphics
 import SpiderCore
 
@@ -43,5 +44,19 @@ final class SystemMonitor {
     static func userIdleSeconds() -> Double {
         guard let any = CGEventType(rawValue: UInt32.max) else { return 0 }
         return CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: any)
+    }
+
+    /// Internal battery charge 0…1 and whether it is on power; nil on Macs without a battery.
+    /// Only the charge level and the power source are read.
+    static func battery() -> (level: Double?, charging: Bool) {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return (nil, true) }
+        for ps in list {
+            guard let d = IOPSGetPowerSourceDescription(info, ps)?.takeUnretainedValue() as? [String: Any],
+                  (d[kIOPSTypeKey] as? String) == kIOPSInternalBatteryType else { continue }
+            let cur = d[kIOPSCurrentCapacityKey] as? Int ?? 0, cap = d[kIOPSMaxCapacityKey] as? Int ?? 100
+            return (Double(cur) / Double(max(cap, 1)), (d[kIOPSPowerSourceStateKey] as? String) == kIOPSACPowerValue)
+        }
+        return (nil, true)
     }
 }

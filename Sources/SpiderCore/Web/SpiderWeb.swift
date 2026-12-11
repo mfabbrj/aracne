@@ -57,6 +57,12 @@ public struct WebBlueprint: Codable, Equatable, Sendable {
     public var style: WebStyle? = nil
 }
 
+public enum WebShape: String, Codable, Sendable {
+    case triangle   // corner web filling the corner
+    case orb        // round (or oval) orb with anchor lines to the edges
+    case tangle     // irregular cobweb in a corner, with sticky lines down to the edges
+}
+
 public enum WebDecoration: String, Codable, Sendable {
     case none
     case zigzag     // stabilimentum: a white zigzag band through the hub
@@ -73,10 +79,17 @@ public struct WebStyle: Codable, Equatable, Sendable {
     public var wobble = 0.0
     public var decoration: WebDecoration = .none
     public var word: String?
+    /// Shape chosen for a corner site (nil = triangle, as before 1.8).
+    public var shape: WebShape?
+    /// Orb squashed into an ellipse: aspect > 1 along `tilt`, never larger than the round web.
+    public var aspect: Double?
+    public var tilt: Double?
 
-    public init(ringDelta: Int = 0, radialDelta: Int = 0, wobble: Double = 0, decoration: WebDecoration = .none, word: String? = nil) {
+    public init(ringDelta: Int = 0, radialDelta: Int = 0, wobble: Double = 0, decoration: WebDecoration = .none, word: String? = nil,
+                shape: WebShape? = nil, aspect: Double? = nil, tilt: Double? = nil) {
         self.ringDelta = ringDelta; self.radialDelta = radialDelta; self.wobble = wobble
         self.decoration = decoration; self.word = word
+        self.shape = shape; self.aspect = aspect; self.tilt = tilt
     }
 }
 
@@ -111,9 +124,10 @@ public final class SpiderWeb {
 
     public convenience init(hub: Vec2, radius: Double, terrain: Terrain, seed: UInt64, style: WebStyle? = nil, config: SimulationConfig = .standard) {
         var rng = SeededRandom(seed: seed)
-        if let corner = SpiderWeb.cornerFrame(hub: hub, radius: radius, terrain: terrain, rng: &rng) {
+        if style?.shape != .orb, let corner = SpiderWeb.cornerFrame(hub: hub, radius: radius, terrain: terrain, rng: &rng) {
             self.init(blueprint: WebBlueprint(seed: seed, hub: corner.hub, radius: radius, anchors: corner.frame,
-                                              stepsCompleted: 0, brokenThreads: [], createdAt: Date(), layout: 3, style: style), config: config)
+                                              stepsCompleted: 0, brokenThreads: [], createdAt: Date(),
+                                              layout: style?.shape == .tangle ? 5 : 3, style: style), config: config)
             return
         }
         var anchors = SpiderWeb.edgeAnchors(hub: hub, radius: radius, terrain: terrain, rng: &rng)
@@ -191,6 +205,11 @@ public final class SpiderWeb {
         }
 
         hubNode = addNode(hub)
+        if blueprint.layout == 5 && blueprint.anchors.count == 3 {
+            buildTangle(blueprint, rng: &rng)
+            restore(blueprint)
+            return
+        }
 
         let isCorner = blueprint.layout == 3 && blueprint.anchors.count == 3
         let radials = isCorner ? radialCount + 1 : radialCount
@@ -229,8 +248,14 @@ public final class SpiderWeb {
                 if best.onDiagonal { diagonal.append((best.t, n)) }
             }
         } else {
+            let asp = st.aspect ?? 1, tilt = st.tilt ?? 0
             for a in angles {
-                let r = radius * rng.range(0.9, 1.08)
+                var r = radius * rng.range(0.9, 1.08)
+                if asp > 1 {
+                    // Ellipse with its long axis along `tilt`, scaled so it never exceeds the round web.
+                    let c = cos(a - tilt), s = sin(a - tilt)
+                    r *= 1 / (sqrt(pow(c / asp, 2) + pow(s * asp, 2)) * asp)
+                }
                 endRadius.append(r)
                 ends.append(addNode(hub + Vec2.fromAngle(a, length: r)))
             }
@@ -322,12 +347,73 @@ public final class SpiderWeb {
             steps.append(BuildStep(from: hubNode, threads: [t], path: [hubNode, top.0]))
         }
         plan = steps
+        restore(blueprint)
+    }
 
-        // Restore persisted progress.
+    /// Persisted progress and damage.
+    private func restore(_ blueprint: WebBlueprint) {
         let done = min(blueprint.stepsCompleted, plan.count)
         for s in 0..<done { for t in plan[s].threads { threads[t].built = true } }
         stepsCompleted = done
         for t in blueprint.brokenThreads where t < threads.count { threads[t].intact = false }
+    }
+
+    /// Cobweb: an irregular tangle filling a corner, framed by lines between the two edges,
+    /// with sticky "gumfoot" lines running down to the edges.
+    private func buildTangle(_ bp: WebBlueprint, rng: inout SeededRandom) {
+        let c = bp.anchors[0], a = bp.anchors[1], b = bp.anchors[2]
+        let ex = (a - c).normalized, ey = (b - c).normalized
+        let lx = c.distance(to: a) * 0.72, ly = c.distance(to: b) * 0.72
+        func node(_ p: Vec2, pinned: Bool) -> Int {
+            nodes.append(WebNode(p: p, prev: p, home: p, pinned: pinned)); return nodes.count - 1
+        }
+        func thread(_ i: Int, _ j: Int, _ k: ThreadKind) -> Int {
+            threads.append(WebThread(a: i, b: j, kind: k, rest: nodes[i].home.distance(to: nodes[j].home) * 0.985)); return threads.count - 1
+        }
+        var pinsX: [Int] = [], pinsY: [Int] = []
+        for k in 0..<6 {
+            let f = 0.1 + Double(k) * 0.15 + rng.range(-0.04, 0.04)
+            pinsX.append(node(c + ex * (lx * f) + ey * 0.5, pinned: true))
+            pinsY.append(node(c + ey * (ly * f) + ex * 0.5, pinned: true))
+        }
+        var inner: [Int] = [hubNode]
+        var tries = 0
+        while inner.count < 30 && tries < 400 {
+            tries += 1
+            let u = pow(rng.unit(), 1.15) * 0.8, v = pow(rng.unit(), 1.15) * 0.8
+            guard u + v < 0.85, u > 0.05, v > 0.05 else { continue }
+            inner.append(node(c + ex * (lx * u) + ey * (ly * v), pinned: false))
+        }
+        var steps: [BuildStep] = []
+        var linked = Set<[Int]>()
+        func link(_ i: Int, _ j: Int, _ k: ThreadKind) {
+            let key = [min(i, j), max(i, j)]
+            guard i != j, !linked.contains(key) else { return }
+            linked.insert(key)
+            let t = thread(i, j, k)
+            steps.append(BuildStep(from: i, threads: [t], path: [i, j]))
+        }
+        // Frame: a few short lines bridging the corner from one edge to the other.
+        for k in [1, 2, 4] { link(pinsX[k], pinsY[min(5, k + Int(rng.unit() * 2))], .frame) }
+        // Tangle: every inner node tied to its nearest neighbours and to an edge, from the corner outwards.
+        let ordered = inner.sorted { nodes[$0].home.distance(to: c) < nodes[$1].home.distance(to: c) }
+        for i in ordered {
+            let p = nodes[i].home
+            let pins = (pinsX + pinsY).sorted { nodes[$0].home.distance(to: p) < nodes[$1].home.distance(to: p) }
+            link(pins[0], i, .anchor)
+            let near = inner.filter { $0 != i }.sorted { nodes[$0].home.distance(to: p) < nodes[$1].home.distance(to: p) }
+            for j in near.prefix(rng.chance(0.4) ? 4 : 3) where nodes[j].home.distance(to: p) < (lx + ly) * 0.22 { link(i, j, .radial) }
+        }
+        // Gumfoot lines: sticky threads dropped straight from the outer tangle to the nearer edge,
+        // glued there, where crawling prey gets caught.
+        for i in ordered.suffix(8) {
+            let p = nodes[i].home
+            let alongX = (p - c).dot(ex), alongY = (p - c).dot(ey)
+            let foot = alongY < alongX ? c + ex * alongX + ey * 0.5 : c + ey * alongY + ex * 0.5
+            link(i, node(foot, pinned: true), .spiral)
+        }
+        radialEnds = pinsX + pinsY
+        plan = steps
     }
 
     /// Distance along the ray origin+dir·s to segment p–q, and where on the segment it lands (0…1).

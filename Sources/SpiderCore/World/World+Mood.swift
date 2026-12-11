@@ -13,8 +13,8 @@ extension World {
         switch k {
         case .angry, .scared: return 3
         case .love, .yum, .proud, .dizzy: return 2
-        case .annoyed, .alert, .hungry, .coffee: return 1
-        case .curious, .sleepy: return 0
+        case .annoyed, .alert, .hungry, .coffee, .nightmare: return 1
+        case .curious, .sleepy, .dream: return 0
         }
     }
 
@@ -67,8 +67,9 @@ extension World {
 
     /// How much the spider enjoys being stroked right now (0...1).
     var pettingLiking: Double {
+        if isWary { return 0 }
         let familiarity = min(Double(save.stats.timesPetted), 40) / 40 * 0.3
-        return (0.7 - personality.shyness * 0.35 - fear * 0.8 - anger * 0.7 + familiarity).clamped(0, 1)
+        return (0.7 - personality.shyness * 0.35 - fear * 0.8 - anger * 0.7 + familiarity + (affection - 0.5) * 0.4).clamped(0, 1)
     }
 
     public var mood: Mood {

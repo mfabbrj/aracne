@@ -207,6 +207,7 @@ struct SettingsView: View {
                 Toggle(tr("Costruisce la ragnatela", "Builds webs"), isOn: model.binding(\.webBuildingEnabled))
                 Toggle(tr("Decora la tela (zig-zag, a volte una parola)", "Decorates its web (zigzags, sometimes a word)"), isOn: model.binding(\.webDecorations))
                     .disabled(!model.settings.webBuildingEnabled)
+                Toggle(tr("Lascia sottili fili di seta dove cammina", "Leaves faint silk lines where it walks"), isOn: model.binding(\.showTrails))
             }
             Section(tr("Pause", "Breaks")) {
                 Toggle(tr("Ricordami di fare una pausa", "Remind me to take a break"), isOn: model.binding(\.breakReminder))

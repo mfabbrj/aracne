@@ -22,6 +22,15 @@ public struct DiaryDay: Codable, Equatable, Sendable {
     public var breaks = 0
     public var hungry = false
     public var greetings = 0
+    public var stored = 0
+    public var cleaned = 0
+    public var dances: [String] = []
+    public var badDay = false
+    public var batteryNap = false
+    public var trophies: [InsectSpecies] = []
+    public var waited = false
+    public var dreams: [InsectSpecies] = []
+    public var nightmares = 0
 
     public init() {}
 
@@ -34,6 +43,9 @@ public struct DiaryDay: Codable, Equatable, Sendable {
         games = v(.games, 0); bestGame = v(.bestGame, 0); molts = v(.molts, 0); levels = v(.levels, [])
         visitors = v(.visitors, []); eggsLaid = v(.eggsLaid, false); hatched = v(.hatched, 0)
         breaks = v(.breaks, 0); hungry = v(.hungry, false); greetings = v(.greetings, 0)
+        stored = v(.stored, 0); cleaned = v(.cleaned, 0); dances = v(.dances, []); badDay = v(.badDay, false)
+        batteryNap = v(.batteryNap, false); trophies = v(.trophies, []); waited = v(.waited, false)
+        dreams = v(.dreams, []); nightmares = v(.nightmares, 0)
     }
 
     public var totalCaught: Int { caught.values.reduce(0, +) }
@@ -123,6 +135,16 @@ public enum Diary {
         if d.breaks > 0 { out.append(d.breaks == 1 ? tr("Ti ho ricordato di fare una pausa.", "I reminded you to take a break.")
                                                    : tr("Ti ho ricordato \(d.breaks) volte di fare una pausa.", "I reminded you to take a break \(d.breaks) times.")) }
         if d.greetings > 0 { out.append(tr("Al tuo ritorno ti ho salutato.", "I said hello when you came back.")) }
+        if d.waited { out.append(tr("Stamattina ti aspettavo: ormai so a che ora arrivi.", "This morning I was waiting for you: I know when you usually arrive.")) }
+        if d.stored > 0 { out.append(d.stored == 1 ? tr("Avevo la pancia piena, così ho messo una preda in dispensa.", "I was full, so I put one catch in the larder.")
+                                                   : tr("Avevo la pancia piena: \(d.stored) prede sono finite in dispensa.", "I was full: \(d.stored) catches went into the larder.")) }
+        if d.cleaned > 0 { out.append(tr("Ho fatto le pulizie: via foglie e polvere dalla tela.", "I did some cleaning: leaves and dust out of the web.")) }
+        for t in d.trophies { out.append(tr("Ho appeso un ricordo vicino alla tela: \(t.displayName.lowercased()).", "I hung a souvenir by my web: \(t.displayName.lowercased()).")) }
+        for n in Array(Set(d.dances)).sorted() { out.append(tr("Ho fatto una danza sui fili con \(n).", "I danced on the threads with \(n).")) }
+        if d.batteryNap { out.append(tr("La batteria del Mac era quasi scarica e mi è venuto un gran sonno.", "The Mac's battery was nearly flat and I got very sleepy.")) }
+        if d.badDay { out.append(tr("Giornataccia: troppi spaventi. Ci ho messo un po' a fidarmi di nuovo.", "A rough day: too many frights. It took me a while to trust you again.")) }
+        if let s = d.dreams.last { out.append(tr("Ho sognato: \(s.displayName.lowercased()).", "I dreamt of a \(s.displayName.lowercased()).")) }
+        if d.nightmares > 0 { out.append(tr("Ho avuto un incubo.", "I had a nightmare.")) }
         if out.count <= 2 && n == 0 && d.websBuilt == 0 {
             out.append(pick([tr("Giornata tranquilla: ho riposato e osservato il desktop.", "A quiet day: I rested and watched the desktop."),
                              tr("Ho passato il tempo a pulirmi le zampe e a guardarmi intorno.", "I spent the time cleaning my legs and looking around.")]))

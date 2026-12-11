@@ -45,6 +45,11 @@ final class OverlayView: NSView {
     private let lingThreads = StrandLayer()
     private let lingLegs = StrandLayer()
     private let lingBodies = StrandLayer()
+    private var litterLayers: [Int: DrawLayer] = [:]
+    private var trophyLayers: [String: DrawLayer] = [:]
+    private let trailLayers = [StrandLayer(), StrandLayer(), StrandLayer()]
+    private var lastTrailRevision = -1
+    private var lastTrailTime = 0.0
     private var insectLayers: [Int: DrawLayer] = [:]
     private var exuviaLayers: [UUID: DrawLayer] = [:]
     private var lastSpiderKey: [Int32] = []
@@ -99,6 +104,15 @@ final class OverlayView: NSView {
         lingLegs.fillColor = nil
         lingLegs.strokeColor = CGColor(srgbRed: 0.22, green: 0.16, blue: 0.12, alpha: 0.95)
         lingLegs.lineWidth = 0.55
+        for (k, l) in trailLayers.enumerated() {
+            l.zPosition = 0.5
+            l.fillColor = nil
+            l.lineCap = .round
+            l.lineJoin = .round
+            l.lineWidth = 0.5
+            l.strokeColor = CGColor(srgbRed: 0.97, green: 0.97, blue: 1, alpha: [0.42, 0.28, 0.15][k])
+            root.addSublayer(l)
+        }
         lingBodies.fillColor = CGColor(srgbRed: 0.30, green: 0.22, blue: 0.16, alpha: 1)
         lingBodies.strokeColor = CGColor(gray: 1, alpha: 0.35)
         lingBodies.lineWidth = 0.4
@@ -113,6 +127,8 @@ final class OverlayView: NSView {
         for l in [root, webLayer, sacLayer, spiderLayer, emoteLayer, hudLayer, strand, strandHalo, lingThreads, lingLegs, lingBodies] { l.contentsScale = scale }
         lastSac = nil
         for l in insectLayers.values { l.contentsScale = scale }
+        for l in Array(litterLayers.values) + Array(trophyLayers.values) { l.contentsScale = scale; l.setNeedsDisplay() }
+        for l in trailLayers { l.contentsScale = scale }
         for l in exuviaLayers.values { l.contentsScale = scale }
         lastWebRevision = -1
     }
@@ -247,7 +263,64 @@ final class OverlayView: NSView {
         renderInsects(world: world, vis: vis, scale: scale)
         renderExuviae(world: world, vis: vis, scale: scale)
         renderBrood(world: world, vis: vis, scale: scale)
+        renderDetails(world: world, vis: vis, scale: scale)
         CATransaction.commit()
+    }
+
+    private func renderDetails(world: World, vis: Rect, scale: CGFloat) {
+        // Litter in the web: drawn once, moved and turned with the layer transform.
+        var alive = Set<Int>()
+        for item in world.litter where vis.insetBy(-12).contains(item.position) {
+            alive.insert(item.id)
+            let l = litterLayers[item.id] ?? {
+                let l = DrawLayer()
+                l.contentsScale = scale
+                l.zPosition = 2
+                l.bounds = CGRect(x: 0, y: 0, width: 22, height: 22)
+                let kind = item.kind, seed = item.seed
+                l.drawer = { ctx in
+                    ctx.translateBy(x: 11, y: 11)
+                    DetailRenderer.drawLitter(kind: kind, seed: seed, in: ctx)
+                }
+                root.addSublayer(l)
+                l.setNeedsDisplay()
+                litterLayers[item.id] = l
+                return l
+            }()
+            l.position = CGPoint(x: item.position.x - screenOrigin.x, y: item.position.y - screenOrigin.y)
+            l.setAffineTransform(CGAffineTransform(rotationAngle: item.angle))
+            l.opacity = item.falling ? 0.9 : 1
+        }
+        for (id, l) in litterLayers where !alive.contains(id) { l.removeFromSuperlayer(); litterLayers[id] = nil }
+
+        // Trophies: static, redrawn only when they appear.
+        var keep = Set<String>()
+        for t in world.trophies where DetailRenderer.trophyBounds(t).intersects(vis) {
+            let key = "\(t.species.rawValue)@\(Int(t.anchor.x)),\(Int(t.anchor.y))"
+            keep.insert(key)
+            guard trophyLayers[key] == nil else { continue }
+            let b = DetailRenderer.trophyBounds(t)
+            let l = DrawLayer()
+            l.contentsScale = scale
+            l.zPosition = 1.2
+            l.frame = local(b)
+            l.drawer = { ctx in
+                ctx.translateBy(x: -b.minX, y: -b.minY)
+                DetailRenderer.drawTrophy(t, in: ctx)
+            }
+            root.addSublayer(l)
+            l.setNeedsDisplay()
+            trophyLayers[key] = l
+        }
+        for (k, l) in trophyLayers where !keep.contains(k) { l.removeFromSuperlayer(); trophyLayers[k] = nil }
+
+        // Trails: rebuilt when a point is added or removed, and every few seconds as they age.
+        if world.trailRevision != lastTrailRevision || world.simTime - lastTrailTime > 5 {
+            lastTrailRevision = world.trailRevision
+            lastTrailTime = world.simTime
+            let paths = DetailRenderer.trailPaths(world.trail, now: world.simTime, origin: screenOrigin)
+            for (k, l) in trailLayers.enumerated() { l.path = paths[k] }
+        }
     }
 
     private func renderBrood(world: World, vis: Rect, scale: CGFloat) {
@@ -355,6 +428,12 @@ final class OverlayView: NSView {
         sacLayer.contents = nil
         lastSac = nil
         lingBodies.path = nil; lingLegs.path = nil; lingThreads.path = nil
+        litterLayers.values.forEach { $0.removeFromSuperlayer() }
+        litterLayers.removeAll()
+        trophyLayers.values.forEach { $0.removeFromSuperlayer() }
+        trophyLayers.removeAll()
+        trailLayers.forEach { $0.path = nil }
+        lastTrailRevision = -1
         strand.path = nil
         strandHalo.path = nil
         insectLayers.values.forEach { $0.removeFromSuperlayer() }

@@ -34,6 +34,8 @@ public struct BrainInput: Sendable {
     public var secondsSinceGroom = 0.0
     public var secondsSinceHang = 0.0
     public var scale = 1.0
+    public var affection = 0.5
+    public var wary = false
 
     public init() {}
 }
@@ -64,11 +66,12 @@ public enum BehaviorSelector {
         case .watchingCursor:
             guard i.cursorEnabled, i.cursorDistance < 420 * max(i.scale, 0.7), i.cursorRecentlyMoved else { return nil }
             let closeness = 1 - min(i.cursorDistance / (420 * max(i.scale, 0.7)), 1)
-            return 0.18 + p.cursorInterest * 0.35 + closeness * 0.2 + p.curiosity * 0.1 - p.shyness * 0.12
+            return 0.18 + p.cursorInterest * 0.35 + closeness * 0.2 + p.curiosity * 0.1 - p.shyness * 0.12 + (i.affection - 0.5) * 0.3 + (i.wary ? 0.15 : 0)
 
         case .chasingCursor:
             guard i.cursorEnabled, i.energy > 0.3, i.cursorPreyLikeness > 0.35, i.cursorDistance < 380 * max(i.scale, 0.7) else { return nil }
             return 0.2 + i.cursorPreyLikeness * 0.25 + p.cursorInterest * 0.3 + p.aggression * 0.1 + i.hunger * 0.1 - p.shyness * 0.25
+                + (i.affection - 0.5) * 0.3 - (i.wary ? 0.6 : 0)
 
         case .hunting:
             guard i.insectsVisible > 0 else { return nil }

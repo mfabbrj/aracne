@@ -25,6 +25,10 @@ public struct Perception: Sendable {
     public var date: Date = Date()
     public var hour: Double = 12
 
+    /// Battery charge 0…1 (nil on desktops) and whether it is plugged in.
+    public var battery: Double? = nil
+    public var charging = true
+
     public init(cursor: Vec2? = nil, windows: [Rect] = [], activeWindow: Rect? = nil, windowChanges: [WindowChange] = [],
                 userIdleSeconds: Double = 0, date: Date = Date(), hour: Double = 12) {
         self.cursor = cursor; self.windows = windows; self.activeWindow = activeWindow; self.windowChanges = windowChanges
@@ -72,6 +76,14 @@ public enum WorldEvent: Sendable, Equatable {
     case eggsHatched(Int)
     case friendVisited(InsectSpecies)
     case breakReminder
+    case preyStored(InsectSpecies)
+    case webCleaned
+    case courtship(String)
+    case badDay
+    case batteryLow
+    case batteryCharged
+    case trophyHung(InsectSpecies)
+    case waitedForYou
 }
 
 public enum GameKind: String, Codable, Sendable {
@@ -154,7 +166,7 @@ public enum SpiderExpression: Sendable, Equatable {
 
 /// A short reaction shown above the spider.
 public enum EmoteKind: String, Sendable, Equatable, CaseIterable {
-    case love, annoyed, angry, scared, alert, curious, sleepy, yum, proud, dizzy, hungry, coffee
+    case love, annoyed, angry, scared, alert, curious, sleepy, yum, proud, dizzy, hungry, coffee, dream, nightmare
 }
 
 extension EmoteKind {
@@ -168,6 +180,8 @@ extension EmoteKind {
         case .curious: return tr("Incuriosito", "Curious")
         case .hungry: return tr("Ha fame", "Hungry")
         case .coffee: return tr("Ti ricorda di fare una pausa", "Reminds you to take a break")
+        case .dream: return tr("Sogna", "Dreaming")
+        case .nightmare: return tr("Ha un incubo", "Having a nightmare")
         case .sleepy: return tr("Dorme", "Asleep")
         case .yum: return tr("Soddisfatto: ha mangiato", "Satisfied: just ate")
         case .proud: return tr("Orgoglioso", "Proud")
@@ -180,6 +194,8 @@ public struct Emote: Sendable, Equatable {
     public let kind: EmoteKind
     public internal(set) var age: Double = 0
     public let duration: Double
+    /// What a dream bubble shows (nil = the cursor).
+    public internal(set) var dream: InsectSpecies? = nil
     /// 0...1 fade in/out envelope.
     public var visibility: Double {
         min(1, age / 0.15) * min(1, max(0, duration - age) / 0.35)

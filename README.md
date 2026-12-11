@@ -60,8 +60,10 @@ It is a native app built with Swift, AppKit, SwiftUI and Core Graphics. There is
 - **Friendly visitors**: on rare occasions a bumblebee or a swallowtail drops by, rests next to the spider for a few seconds and leaves. They are never eaten.
 - **Break reminder** (optional): after a long stretch of work the spider lowers itself on a thread in front of the window you are using, with a steaming cup. Step away and it climbs back up.
 - **Desktop widget**: small and medium widgets with the spider's portrait, mood, hunger and latest catch.
+- **Daily life**: it keeps a larder of wrapped insects for later, picks leaves and fluff out of its web, hangs trophies from rare catches, leaves faint silk trails where it walks, feels anything that touches its web, and may court its lodger.
+- **A bond with you**: affection grows with cuddles, games and hand feeding and fades if you ignore it. After a bad day it stays wary for an hour. It learns your working hours, dreams of its best catch, and stretches when it wakes up.
 - **Focus mode** (⌃⌥⌘F): the spider sleeps in its den and stays still, with no insects, sounds or notifications.
-- **Living webs**: the spider spins webs thread by thread: in a corner it builds a triangular web that fills the corner, glued to both screen edges; along an edge, every anchor line is attached to the screen border. Verlet physics. Drag the mouse through a web to break it, and the spider will repair it. Every few hours it eats its old web and spins a new one somewhere else.
+- **Living webs**: the spider spins webs thread by thread: each web has a random shape: a triangular corner web, a round or oval orb in a corner or along an edge, or a tangled cobweb. Every anchor line is attached to the screen border, never to empty space. Verlet physics. Drag the mouse through a web to break it, and the spider will repair it. Every few hours it eats its old web and spins a new one somewhere else.
 - **13 insects + 2 rare ones**: fruit flies, mosquitoes, houseflies, moths, hawk moths, fireflies, crane flies, ladybirds, lacewings, mayflies, cabbage whites, wasps and dragonflies. Each one flies differently, has its own rarity and can get stuck in the web. Plus two special-event species: the stag beetle (June–July evenings) and the great peacock moth (full-moon nights).
 - **Seasons**: more insects in summer, fewer in winter; fireflies in summer, mayflies in spring, crane flies in autumn. On early mornings the web is beaded with dew.
   <br><img src="docs/images/insects-strip.png" alt="Insects">
@@ -77,6 +79,7 @@ It is a native app built with Swift, AppKit, SwiftUI and Core Graphics. There is
 - **Private by design**:
   - reads window positions and sizes only, never titles or contents;
   - no screen capture and no keylogging;
+  - reads only the battery level and the power source, to save energy when the battery is low;
   - privacy mode turns off all desktop sensing;
   - all data stays on your Mac.
 
@@ -144,8 +147,10 @@ Aracne è un compagno da scrivania per macOS: un piccolo ragno che cammina sullo
 - **Amici in visita**: di rado passa un bombo o un macaone, si posa qualche secondo accanto al ragno e riparte. Non vengono mai mangiati.
 - **Promemoria pausa** (facoltativo): dopo tanto lavoro di fila il ragno scende appeso a un filo davanti alla finestra che stai usando, con una tazza fumante. Se ti allontani risale.
 - **Widget sulla scrivania**: widget piccolo e medio con ritratto, umore, fame e ultima preda.
+- **Vita quotidiana**: tiene una dispensa di insetti impacchettati per dopo, toglie foglie e lanugine dalla tela, appende i trofei delle prede rare, lascia sottili fili di seta dove cammina, sente tutto ciò che tocca la tela e può corteggiare il coinquilino.
+- **Un legame con te**: l'affetto cresce con coccole, giochi e imboccate e cala se lo trascuri. Dopo una giornata storta resta diffidente per un'ora. Impara i tuoi orari di lavoro, sogna la preda migliore e si stira al risveglio.
 - **Modalità concentrazione** (⌃⌥⌘F): il ragno dorme nella sua tana e non si muove, senza insetti, suoni né notifiche.
-- **Ragnatele vive**: il ragno le tesse filo per filo: in un angolo costruisce una tela triangolare che riempie l'angolo, incollata a entrambi i bordi dello schermo; lungo un bordo, ogni filo di ancoraggio è attaccato al bordo. Fisica Verlet. Se ci passi sopra trascinando il mouse si rompono, e il ragno le ripara. Ogni qualche ora mangia la vecchia tela e ne tesse una nuova altrove.
+- **Ragnatele vive**: il ragno le tesse filo per filo: ogni tela ha una forma casuale: triangolare d'angolo, rotonda o ovale in un angolo o lungo un bordo, oppure a groviglio. Ogni filo di ancoraggio è attaccato al bordo dello schermo, mai al vuoto. Fisica Verlet. Se ci passi sopra trascinando il mouse si rompono, e il ragno le ripara. Ogni qualche ora mangia la vecchia tela e ne tesse una nuova altrove.
 - **13 insetti + 2 rari**: moscerini, zanzare, mosche, falene, sfingi, lucciole, tipule, coccinelle, crisope, efemere, cavolaie, vespe e libellule. Ognuno vola in modo diverso, ha una sua rarità e può restare impigliato nella tela. In più due specie a evento: il cervo volante (sere di giugno e luglio) e la pavonia maggiore (notti di luna piena).
 - **Stagioni**: più insetti d'estate, meno d'inverno; lucciole d'estate, efemere in primavera, tipule in autunno. Al mattino presto la tela si copre di rugiada.
 - **Crescita**: XP e livelli senza tetto. Con la muta il ragno lascia sul desktop la vecchia pelle.
@@ -160,6 +165,7 @@ Aracne è un compagno da scrivania per macOS: un piccolo ragno che cammina sullo
 - **Privacy**:
   - legge solo posizione e dimensione delle finestre, mai titoli o contenuti;
   - niente cattura dello schermo e niente keylogging;
+  - legge solo il livello della batteria e la fonte di alimentazione, per risparmiare quando è scarica;
   - la modalità privacy spegne ogni percezione del desktop;
   - tutti i dati restano sul Mac.
 
