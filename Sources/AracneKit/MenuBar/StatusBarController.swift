@@ -37,7 +37,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         menu.addItem(header)
         let status: String
         if !s.spiderVisible { status = tr("Nascosto", "Hidden") }
-        else if let until = c.hiddenUntil { status = "Torna alle \(DateFormatter.localizedString(from: until, dateStyle: .none, timeStyle: .short))" }
+        else if let until = c.hiddenUntil { status = tr("Torna alle ", "Back at ") + DateFormatter.localizedString(from: until, dateStyle: .none, timeStyle: .short) }
+        else if w.isFocusing { status = tr("Concentrazione: dorme e non si muove", "Focus: asleep and still") }
         else if s.paused { status = tr("In pausa", "Paused") }
         else if !c.isRunning { status = tr("Non disponibile (schermo intero)", "Unavailable (full screen)") }
         else { status = w.state.localizedName }
@@ -48,6 +49,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
         menu.addItem(ClosureMenuItem(title: tr("Apri la Tana (stato, giochi, collezioni)…", "Open the Den (status, games, collections)…"), keyEquivalent: "n") { [weak self] in self?.openNest?() })
         menu.addItem(c.makePlayMenuItem())
+        menu.addItem(c.makeFocusMenuItem())
         menu.addItem(ClosureMenuItem(title: tr("Scatta una foto", "Take a photo")) { [weak self] in self?.controller.takePhoto() })
         menu.addItem(ClosureMenuItem(title: tr("Richiama vicino al cursore", "Call it to the cursor")) { [weak self] in self?.controller.summon() })
         menu.addItem(.separator())

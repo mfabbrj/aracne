@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.4.0] — 2026-12-11
+
+### Added
+- *Hide and seek*: the spider hides at a screen edge with only its eyes and front legs peeking out; click it to find it. Three rounds, faster finds score more; after 12 seconds it gives itself away a little.
+- Achievements: 14 milestones in the new Den section, with progress bars. Six of them unlock new colour palettes (Gold, Ice, Coral, Obsidian, Aurora, Emerald). Milestones already reached by an existing spider are unlocked quietly.
+- Focus mode (menu, or ⌃⌥⌘F from anywhere): the spider sleeps in its den and stays still, with no insects, sounds or notifications, for 30 minutes, 1 hour, 2 hours or until turned off.
+
+### Fixed
+- Mosquitoes and other small, fast insects are much easier to pick up, also while they are flying away.
+
+### Aggiunto
+- *Nascondino*: il ragno si nasconde su un bordo dello schermo e spuntano solo gli occhi e le zampe anteriori; cliccalo per trovarlo. Tre round, più sei veloce più punti fai; dopo 12 secondi si tradisce un po'.
+- Traguardi: 14 obiettivi nella nuova sezione della Tana, con barre di avanzamento. Sei sbloccano nuovi colori (Oro, Ghiaccio, Corallo, Ossidiana, Aurora, Smeraldo). Quelli già raggiunti da un ragno esistente vengono sbloccati senza avvisi.
+- Modalità concentrazione (dal menu, o ⌃⌥⌘F da qualsiasi app): il ragno dorme nella sua tana e non si muove, senza insetti, suoni né notifiche, per 30 minuti, 1 ora, 2 ore o finché non la disattivi.
+
+### Corretto
+- Zanzare e altri insetti piccoli e veloci si afferrano molto più facilmente, anche mentre volano via.
+
 ## [1.3.7] — 2026-12-11
 
 ### Changed

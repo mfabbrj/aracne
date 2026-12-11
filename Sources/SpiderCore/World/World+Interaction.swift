@@ -21,6 +21,7 @@ extension World {
     /// Starts carrying the spider. Returns false when not allowed.
     @discardableResult
     public func beginDrag(at p: Vec2) -> Bool {
+        if hideSeekFound(at: p) { return false }
         guard canBeDragged else { return false }
         if state == .attacking || state == .eating {
             if let idx = insectIndex(targetInsect) { insects[idx].phase = .leaving }
@@ -50,7 +51,8 @@ extension World {
 
     /// A click on the spider without dragging.
     public func poke(at p: Vec2) {
-        guard state != .held, state != .falling else { return }
+        if hideSeekFound(at: p) { return }
+        guard state != .held, state != .falling, !isFocusing else { return }
         save.stats.timesPoked += 1
         emit(.poked)
         let intensity = save.settings.interactionIntensity

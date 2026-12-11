@@ -62,6 +62,7 @@ public final class World {
     var petAccumulator = 0.0
     var lastStrokeTime = -100.0
     var stillTime = 0.0
+    var achievementTimer = 0.0
     var webCooldown = 0.0
     var secondsSinceGroom = 30.0
     var secondsSinceHang = 120.0
@@ -282,6 +283,8 @@ public final class World {
         handleWindowChanges()
         updateInsects(dt: dt, isNight: p.isNight)
         updateGame(dt: dt)
+        updateFocus()
+        updateAchievements(dt: dt)
 
         reevalTimer -= dt
         if reevalTimer <= 0 {
@@ -382,7 +385,7 @@ public final class World {
             cursorPrey = damp(cursorPrey, instant, rate: 1.2, dt: dt)
             // Rubbing the cursor over the body is petting (read from the cursor, not from window events).
             let d = c.distance(to: prev)
-            if d > 0.5, d / dt < 1800, bodyContains(c, tolerance: 8) {
+            if d > 0.5, d / dt < 1800, !isFocusing, bodyContains(c, tolerance: 8) {
                 lastStrokeTime = simTime
                 pet(amount: min(d, 40))
             }
@@ -390,7 +393,7 @@ public final class World {
         if simTime - lastStrokeTime > 2.5 { petAccumulator = 0 }
         cursorPrev = c
 
-        guard save.settings.cursorInteractionEnabled else { return }
+        guard save.settings.cursorInteractionEnabled, !isFocusing, game?.hidden != true else { return }
         detectCursorThreat(cursor: c)
         // Ignored cursor: it passes close by but the spider keeps doing something else.
         let d = c.distance(to: body.position)
@@ -462,7 +465,7 @@ public final class World {
     // MARK: Insects
 
     private func updateInsects(dt: Double, isNight: Bool) {
-        if save.settings.insectsEnabled,
+        if save.settings.insectsEnabled, !isFocusing,
            let ins = spawner.update(dt: dt, frequency: save.settings.insectFrequency, currentCount: insects.count,
                                     isNight: isNight, terrain: terrain, config: config, rng: &rng) {
             insects.append(ins)

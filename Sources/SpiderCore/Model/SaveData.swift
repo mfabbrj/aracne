@@ -132,6 +132,10 @@ public struct SaveData: Codable, Equatable, Sendable {
         get { gameStats ?? GameStats() }
         set { gameStats = newValue }
     }
+    /// Achievement id → unlock date.
+    public var achievements: [String: Date]?
+    /// Focus mode end (the spider sleeps and stays still until then).
+    public var focusUntil: Date?
 
     public init(spider: SpiderRecord = SpiderRecord(), settings: AppSettings = AppSettings()) {
         schemaVersion = SaveData.currentSchemaVersion

@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import SpiderCore
 import SpiderRender
 
@@ -22,6 +23,7 @@ final class GameController {
     private var cachedIdle = 0.0
     private var cachedHour = 12.0
     private var cursorPrev: Vec2?
+    private var focusHotKey: GlobalHotKey?
     private var listeners: [UUID: () -> Void] = [:]
     private var lastRunning = false
 
@@ -49,7 +51,9 @@ final class GameController {
     // MARK: Lifecycle
 
     func start() {
-        env.sound.enabled = settings.soundEnabled
+        // ⌃⌥⌘F toggles focus mode from anywhere.
+        focusHotKey = GlobalHotKey(keyCode: kVK_ANSI_F, modifiers: controlKey | optionKey | cmdKey, id: 1) { [weak self] in self?.toggleFocus() }
+        env.sound.enabled = settings.soundEnabled && !world.isFocusing
         env.sound.volume = Float(settings.soundVolume)
         if settings.notificationsEnabled { env.notifier.refreshAuthorization() }
         // Launch at login is on by default: register it once, then respect the user's choice.
@@ -275,10 +279,25 @@ final class GameController {
             case .gameEnded(let kind, let score, let record):
                 env.sound.play(.chime, gain: 0.5)
                 if record {
-                    let what = kind == .lure ? tr("Record all'esca: \(score) prese", "Lure record: \(score) catches")
-                                             : tr("Record nella pioggia di insetti: \(score) catture", "Insect rain record: \(score) catches")
+                    let what: String
+                    switch kind {
+                    case .lure: what = tr("Record all'esca: \(score) prese", "Lure record: \(score) catches")
+                    case .rush: what = tr("Record nella pioggia di insetti: \(score) catture", "Insect rain record: \(score) catches")
+                    case .hide: what = tr("Record a nascondino: \(score) punti", "Hide-and-seek record: \(score) points")
+                    }
                     autoPhoto(.rareBehavior, caption: what)
                 }
+                important = true
+            case .achievementUnlocked(let id):
+                env.sound.play(.chime, gain: 0.6)
+                if let a = Achievements.achievement(id: id) {
+                    var body = a.detail
+                    if let p = a.rewardPalette { body += " " + tr("Nuovi colori sbloccati: ", "New colours unlocked: ") + SpiderPalettes.name(p) + "." }
+                    notify(tr("Traguardo raggiunto: ", "Achievement: ") + a.title, body)
+                }
+                important = true
+            case .focusChanged:
+                env.sound.enabled = settings.soundEnabled && !world.isFocusing
                 important = true
             default:
                 break
@@ -290,7 +309,7 @@ final class GameController {
     var displayName: String { world.spider.name.isEmpty ? tr("Il tuo ragno", "Your spider") : world.spider.name }
 
     private func notify(_ title: String, _ body: String) {
-        guard settings.notificationsEnabled else { return }
+        guard settings.notificationsEnabled, !world.isFocusing else { return }
         env.notifier.post(title: title, body: body)
     }
 
@@ -352,7 +371,7 @@ final class GameController {
         if new.displayMode != old.displayMode || new.displayID != old.displayID {
             world.setTerrain(ScreenGeometry.currentTerrain(new))
         }
-        env.sound.enabled = new.soundEnabled
+        env.sound.enabled = new.soundEnabled && !world.isFocusing
         env.sound.volume = Float(new.soundVolume)
         overlay.configure(layerMode: new.layerMode, joinFullscreen: !new.autoHideInFullscreen)
         if new.launchAtLogin != old.launchAtLogin {
@@ -440,6 +459,53 @@ final class GameController {
     // MARK: Play
 
     func startGame(_ kind: GameKind) { world.startGame(kind); notifyListeners() }
+
+    // MARK: Focus mode
+
+    func startFocus(minutes: Double?) {
+        world.startFocus(until: minutes.map { Date().addingTimeInterval($0 * 60) } ?? .distantFuture)
+        scheduleSave()
+        notifyListeners()
+    }
+
+    func endFocus() { world.endFocus(); scheduleSave(); notifyListeners() }
+
+    func toggleFocus() {
+        guard settings.spiderVisible, !settings.paused else { return }
+        if world.isFocusing { endFocus() } else { startFocus(minutes: 60) }
+    }
+
+    /// "Concentrazione" submenu: the spider sleeps and stays still.
+    func makeFocusMenuItem() -> NSMenuItem {
+        let item = NSMenuItem(title: tr("Modalità concentrazione", "Focus mode"), action: nil, keyEquivalent: "")
+        let m = NSMenu()
+        if world.isFocusing, let until = world.focusUntil {
+            let info = NSMenuItem(title: until == .distantFuture ? tr("Attiva finché non la disattivi", "On until you turn it off")
+                                  : tr("Attiva fino alle ", "On until ") + DateFormatter.localizedString(from: until, dateStyle: .none, timeStyle: .short),
+                                  action: nil, keyEquivalent: "")
+            info.isEnabled = false
+            m.addItem(info)
+            let end = ClosureMenuItem(title: tr("Termina concentrazione", "End focus"), keyEquivalent: "f") { [weak self] in self?.endFocus() }
+            end.keyEquivalentModifierMask = [.control, .option, .command]
+            m.addItem(end)
+        } else {
+            let one = ClosureMenuItem(title: tr("Per 1 ora", "For 1 hour"), keyEquivalent: "f") { [weak self] in self?.startFocus(minutes: 60) }
+            one.keyEquivalentModifierMask = [.control, .option, .command]
+            m.addItem(ClosureMenuItem(title: tr("Per 30 minuti", "For 30 minutes")) { [weak self] in self?.startFocus(minutes: 30) })
+            m.addItem(one)
+            m.addItem(ClosureMenuItem(title: tr("Per 2 ore", "For 2 hours")) { [weak self] in self?.startFocus(minutes: 120) })
+            m.addItem(ClosureMenuItem(title: tr("Finché non la disattivo", "Until I turn it off")) { [weak self] in self?.startFocus(minutes: nil) })
+        }
+        m.addItem(.separator())
+        let hint = NSMenuItem(title: tr("Il ragno dorme nella sua tana e non si muove: niente insetti, suoni o notifiche",
+                                        "The spider sleeps in its den and stays still: no insects, sounds or notifications"), action: nil, keyEquivalent: "")
+        hint.isEnabled = false
+        m.addItem(hint)
+        item.submenu = m
+        item.state = world.isFocusing ? .on : .off
+        item.isEnabled = settings.spiderVisible && !settings.paused
+        return item
+    }
     func endGame() { world.endGame(); notifyListeners() }
     func releaseInsect() { world.releaseInsectNearSpider() }
 
@@ -449,14 +515,16 @@ final class GameController {
         let m = NSMenu()
         if let g = world.game {
             let left = Int(g.remaining.rounded(.up))
-            let info = NSMenuItem(title: (g.kind == .lure ? tr("Esca", "Lure") : tr("Pioggia di insetti", "Insect rain")) +
-                                  " · \(left) s · \(g.score)", action: nil, keyEquivalent: "")
+            let detail = g.kind == .hide ? " · \(tr("round", "round")) \(min(g.round + 1, GameSession.hideRounds))/\(GameSession.hideRounds) · \(g.score) \(tr("punti", "points"))"
+                                         : " · \(left) s · \(g.score)"
+            let info = NSMenuItem(title: g.kind.localizedName + detail, action: nil, keyEquivalent: "")
             info.isEnabled = false
             m.addItem(info)
             m.addItem(ClosureMenuItem(title: tr("Termina il gioco", "End game")) { [weak self] in self?.endGame() })
         } else {
             m.addItem(ClosureMenuItem(title: tr("Esca sul cursore (1 minuto)", "Lure on the cursor (1 minute)")) { [weak self] in self?.startGame(.lure) })
             m.addItem(ClosureMenuItem(title: tr("Pioggia di insetti (45 secondi)", "Insect rain (45 seconds)")) { [weak self] in self?.startGame(.rush) })
+            m.addItem(ClosureMenuItem(title: tr("Nascondino (3 round)", "Hide and seek (3 rounds)")) { [weak self] in self?.startGame(.hide) })
         }
         m.addItem(.separator())
         m.addItem(ClosureMenuItem(title: tr("Libera un insetto vicino al ragno", "Release an insect near the spider")) { [weak self] in self?.releaseInsect() })
@@ -476,6 +544,7 @@ final class GameController {
         menu.addItem(title)
         menu.addItem(.separator())
         menu.addItem(makePlayMenuItem())
+        menu.addItem(makeFocusMenuItem())
         menu.addItem(ClosureMenuItem(title: tr("Scatta una foto", "Take a photo")) { [weak self] in self?.takePhoto() })
         menu.addItem(ClosureMenuItem(title: tr("Apri la Tana (stato, giochi, collezioni)…", "Open the Den (status, games, collections)…")) { [weak self] in self?.openNest?() })
         menu.addItem(ClosureMenuItem(title: tr("Nascondi per 15 minuti", "Hide for 15 minutes")) { [weak self] in self?.hideTemporarily(minutes: 15) })

@@ -144,9 +144,11 @@ final class OverlayView: NSView {
         } else if !emoteLayer.isHidden {
             emoteLayer.isHidden = true
         }
-        if let g = world.game {
-            let name = g.kind == .lure ? tr("Esca", "Lure") : tr("Pioggia di insetti", "Insect rain")
-            let text = "\(name)  ·  \(Int(g.remaining.rounded(.up))) s  ·  \(tr("prese", "catches")): \(g.score)"
+        // While hiding, the score box would give the spider away.
+        if let g = world.game, !g.hidden {
+            let text = g.kind == .hide
+                ? "\(g.kind.localizedName)  ·  \(g.found)/\(g.round)  ·  \(tr("punti", "points")): \(g.score)"
+                : "\(g.kind.localizedName)  ·  \(Int(g.remaining.rounded(.up))) s  ·  \(tr("prese", "catches")): \(g.score)"
             let c = pose.position + Vec2(0, lift + emoteSize * 2 + 14)
             let w = 210.0, h = 20.0
             let r = Rect(x: c.x - w / 2, y: c.y - h / 2, width: w, height: h)

@@ -182,6 +182,9 @@ extension World {
         let walk = config.walkSpeed
         let run = config.runSpeed
         seqTimer += dt
+        if let g = game, g.kind == .hide, g.hidden, let spot = g.hideSpot, state != .held, state != .falling {
+            return hidingCommand(g, spot: spot)
+        }
 
         switch state {
         case .idle:

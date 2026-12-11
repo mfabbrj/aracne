@@ -125,14 +125,20 @@ struct CustomizeView: View {
         let i = auto ? SpiderPalettes.automaticIndex(seed: nest.save.spider.appearanceSeed) : index
         let c = SpiderPalettes.colors(i)
         let selected = model.settings.look.paletteIndex == index
+        let locked = !auto && !Achievements.isPaletteUnlocked(index, in: nest.save)
+        let unlockHint = Achievements.unlocking(palette: index).map { tr("Si sblocca con il traguardo «\($0.title)»: ", "Unlocked by the achievement “\($0.title)”: ") + $0.detail } ?? ""
         return Button {
-            model.settings.look.paletteIndex = index
+            if !locked { model.settings.look.paletteIndex = index }
         } label: {
             VStack(spacing: 4) {
                 ZStack {
                     Circle().fill(color(c.body))
                     Circle().fill(color(c.accent)).frame(width: 12, height: 12).offset(x: 8, y: 8)
                     if auto { Image(systemName: "dice").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white) }
+                    if locked {
+                        Circle().fill(Color.black.opacity(0.45))
+                        Image(systemName: "lock.fill").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+                    }
                 }
                 .frame(width: 32, height: 32)
                 .overlay(Circle().stroke(selected ? Color.accentColor : color(c.outline), lineWidth: selected ? 3 : 1.5))
@@ -141,7 +147,8 @@ struct CustomizeView: View {
             .frame(width: 64)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(auto ? tr("Colori automatici", "Automatic colours") : tr("Colori ", "Colours ") + SpiderPalettes.name(index))
+        .help(locked ? unlockHint : "")
+        .accessibilityLabel(auto ? tr("Colori automatici", "Automatic colours") : tr("Colori ", "Colours ") + SpiderPalettes.name(index) + (locked ? tr(", bloccato", ", locked") : ""))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 

@@ -22,10 +22,18 @@ enum CuteSpiderRenderer {
             Palette(name: "Fragola", body: RGBA(0.80, 0.30, 0.32), outline: RGBA(0.32, 0.08, 0.10), accent: RGBA(1.00, 0.90, 0.68), shade: RGBA(0.62, 0.20, 0.23)),
             Palette(name: "Lilla", body: RGBA(0.62, 0.52, 0.84), outline: RGBA(0.26, 0.18, 0.40), accent: RGBA(1.00, 0.76, 0.86), shade: RGBA(0.48, 0.39, 0.70)),
             Palette(name: "Muschio", body: RGBA(0.36, 0.42, 0.24), outline: RGBA(0.12, 0.15, 0.06), accent: RGBA(0.86, 0.90, 0.56), shade: RGBA(0.26, 0.31, 0.16)),
+            // Rewards (Achievements.rewardPalette).
+            Palette(name: "Oro", body: RGBA(0.80, 0.60, 0.18), outline: RGBA(0.32, 0.21, 0.04), accent: RGBA(1.00, 0.93, 0.58), shade: RGBA(0.62, 0.44, 0.10)),
+            Palette(name: "Ghiaccio", body: RGBA(0.60, 0.78, 0.90), outline: RGBA(0.14, 0.28, 0.40), accent: RGBA(0.96, 0.99, 1.00), shade: RGBA(0.46, 0.63, 0.78)),
+            Palette(name: "Corallo", body: RGBA(0.95, 0.48, 0.40), outline: RGBA(0.40, 0.13, 0.10), accent: RGBA(1.00, 0.87, 0.66), shade: RGBA(0.78, 0.36, 0.30)),
+            Palette(name: "Ossidiana", body: RGBA(0.13, 0.12, 0.16), outline: RGBA(0.02, 0.02, 0.03), accent: RGBA(0.70, 0.45, 1.00), shade: RGBA(0.08, 0.07, 0.11)),
+            Palette(name: "Aurora", body: RGBA(0.20, 0.36, 0.52), outline: RGBA(0.05, 0.10, 0.17), accent: RGBA(0.58, 1.00, 0.66), shade: RGBA(0.32, 0.22, 0.52)),
+            Palette(name: "Smeraldo", body: RGBA(0.10, 0.52, 0.34), outline: RGBA(0.02, 0.18, 0.10), accent: RGBA(0.82, 1.00, 0.70), shade: RGBA(0.06, 0.38, 0.24)),
         ]
 
         static func index(seed: UInt64, look: SpiderLook) -> Int {
-            look.paletteIndex >= 0 && look.paletteIndex < all.count ? look.paletteIndex : Int(seed % UInt64(all.count))
+            // Automatic colours only use the base palettes, so adding rewards never changes a spider's look.
+            look.paletteIndex >= 0 && look.paletteIndex < all.count ? look.paletteIndex : Int(seed % UInt64(Achievements.basePalettes))
         }
 
         static func make(seed: UInt64, look: SpiderLook, teneral: Double, premolt: Double, exuvia: Bool) -> Palette {
@@ -405,7 +413,8 @@ public enum SpiderPalettes {
     public static func name(_ i: Int) -> String {
         let it = CuteSpiderRenderer.Palette.all[i].name
         let en = ["Bosco": "Forest", "Notte": "Night", "Cenere": "Ash", "Ruggine": "Rust", "Prugna": "Plum",
-                  "Laguna": "Lagoon", "Fragola": "Strawberry", "Lilla": "Lilac", "Muschio": "Moss"]
+                  "Laguna": "Lagoon", "Fragola": "Strawberry", "Lilla": "Lilac", "Muschio": "Moss",
+                  "Oro": "Gold", "Ghiaccio": "Ice", "Corallo": "Coral", "Ossidiana": "Obsidian", "Aurora": "Aurora", "Smeraldo": "Emerald"]
         return tr(it, en[it] ?? it)
     }
     public static func colors(_ i: Int) -> (body: RGBA, accent: RGBA, outline: RGBA) {

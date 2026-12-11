@@ -7,7 +7,9 @@ extension World {
 
     public func startGame(_ kind: GameKind) {
         if game != nil { endGame() }
-        var g = GameSession(kind: kind, duration: kind == .lure ? 60 : 45, remaining: kind == .lure ? 60 : 45)
+        if isFocusing { endFocus() }
+        let length = kind == .lure ? 60.0 : kind == .rush ? 45 : GameSession.hideRoundTime
+        var g = GameSession(kind: kind, duration: length, remaining: length)
         var stats = save.games
         switch kind {
         case .lure:
@@ -19,6 +21,9 @@ extension World {
             g.lureId = lure.id
         case .rush:
             stats.rushGames += 1
+        case .hide:
+            stats.hideGames += 1
+            g.pause = 0.8
         }
         save.games = stats
         game = g
@@ -44,13 +49,21 @@ extension World {
         case .rush:
             record = g.score > stats.rushBest
             stats.rushBest = max(stats.rushBest, g.score)
+        case .hide:
+            record = g.score > stats.hideBest
+            stats.hideBest = max(stats.hideBest, g.score)
+            if g.hidden, let spot = g.hideSpot { walkOutOfHiding(from: spot, inward: g.hideInward) }
         }
         save.games = stats
         if g.score > 0 {
-            save.appendHistory(HistoryEvent(date: perception.date, kind: .rare,
-                                            detail: g.kind == .lure ? tr("Gioco dell'esca: \(g.score) prese", "Lure game: \(g.score) catches")
-                                                                    : tr("Pioggia di insetti: \(g.score) catture", "Insect rain: \(g.score) catches")),
-                               cap: config.maxHistoryEvents)
+            let detail: String
+            switch g.kind {
+            case .lure: detail = tr("Gioco dell'esca: \(g.score) prese", "Lure game: \(g.score) catches")
+            case .rush: detail = tr("Pioggia di insetti: \(g.score) catture", "Insect rain: \(g.score) catches")
+            case .hide: detail = tr("Nascondino: trovato \(g.found) volte su \(GameSession.hideRounds), \(g.score) punti",
+                                    "Hide and seek: found \(g.found) of \(GameSession.hideRounds) times, \(g.score) points")
+            }
+            save.appendHistory(HistoryEvent(date: perception.date, kind: .rare, detail: detail), cap: config.maxHistoryEvents)
         }
         emit(.gameEnded(g.kind, score: g.score, record: record && g.score > 0))
     }
@@ -82,9 +95,103 @@ extension World {
                 registerAppearance(of: ins)
                 insects.append(ins)
             }
+        case .hide:
+            if g.hidden {
+                g.hideTime += dt
+                g.remaining = max(0, GameSession.hideRoundTime - g.hideTime)
+                if g.hideTime - dt < 12 && g.hideTime >= 12 { show(.curious, duration: 2, force: true) }   // a hint
+                if g.hideTime >= GameSession.hideRoundTime {
+                    // Not found: it comes out by itself, pleased with its hiding place.
+                    if let spot = g.hideSpot { walkOutOfHiding(from: spot, inward: g.hideInward) }
+                    g.hidden = false
+                    g.hideSpot = nil
+                    g.round += 1
+                    g.pause = 2.5
+                    show(.proud, duration: 2.2, force: true)
+                }
+            } else {
+                g.pause -= dt
+                g.remaining = GameSession.hideRoundTime
+                if g.pause <= 0 {
+                    if g.round >= GameSession.hideRounds { game = g; endGame(); return }
+                    hide(&g)
+                }
+            }
+            game = g
+            return
         }
         game = g
         if g.remaining <= 0 { endGame() }
+    }
+
+    // MARK: Hide and seek
+
+    /// Moves the spider to a screen edge, facing inward, so only its head and front legs peek out.
+    private func hide(_ g: inout GameSession) {
+        var best: (spot: Vec2, inward: Vec2)?
+        var bestScore = -Double.infinity
+        let s = max(body.scale, 0.7)
+        for _ in 0..<12 {
+            let r = terrain.regions[Int(rng.unit() * Double(terrain.regions.count)) % terrain.regions.count]
+            let f = rng.range(0.12, 0.88)
+            let side: (Vec2, Vec2)
+            switch Int(rng.unit() * 4) {
+            case 0: side = (Vec2(r.minX, r.minY + f * r.height), Vec2(1, 0))
+            case 1: side = (Vec2(r.maxX, r.minY + f * r.height), Vec2(-1, 0))
+            case 2: side = (Vec2(r.minX + f * r.width, r.minY), Vec2(0, 1))
+            default: side = (Vec2(r.minX + f * r.width, r.maxY), Vec2(0, -1))
+            }
+            let spot = side.0 + side.1 * (4 * s)
+            var score = rng.range(0, 300)
+            if let c = perception.cursor { score += min(spot.distance(to: c), 900) }
+            score += min(spot.distance(to: body.position), 600) * 0.3
+            if score > bestScore { bestScore = score; best = (spot, side.1) }
+        }
+        guard let b = best else { return }
+        if state == .held || state == .falling || state == .hanging { body.land() }
+        enter(.idle)
+        body.teleport(to: b.spot, heading: b.inward.angle)
+        g.hideSpot = b.spot
+        g.hideInward = b.inward
+        g.hidden = true
+        g.hideTime = 0
+        g.remaining = GameSession.hideRoundTime
+    }
+
+    /// Clicking the peeking spider finds it.
+    func hideSeekFound(at p: Vec2) -> Bool {
+        guard var g = game, g.kind == .hide, g.hidden, bodyContains(p, tolerance: 12) else { return false }
+        let points = 10 + Int(max(0, GameSession.hideRoundTime - g.hideTime).rounded())
+        g.score += points
+        g.found += 1
+        g.round += 1
+        g.hidden = false
+        g.pause = 2.2
+        if let spot = g.hideSpot { walkOutOfHiding(from: spot, inward: g.hideInward) }
+        g.hideSpot = nil
+        game = g
+        var stats = save.games
+        stats.hideFound += 1
+        save.games = stats
+        addXP(3)
+        show(.alert, duration: 1.6, force: true)
+        emit(.gameScored(.hide, score: g.score))
+        return true
+    }
+
+    private func walkOutOfHiding(from spot: Vec2, inward: Vec2) {
+        enter(.walking)
+        target = terrain.clamp(spot + inward * 90 * max(body.scale, 0.8))
+    }
+
+    /// Motor command while hidden: still, crouched, peeking a little more after a while.
+    func hidingCommand(_ g: GameSession, spot: Vec2) -> MotorCommand {
+        let peek = g.hideTime > 12 ? (3 + 5 * max(0, sin(simTime * 2.5))) * body.scale : 0
+        let goal = spot + g.hideInward * peek
+        var cmd = MotorCommand(moveTarget: body.position.distance(to: goal) > 1 ? goal : nil, speed: 30,
+                               faceTarget: spot + g.hideInward * 300, arriveRadius: 0.5)
+        cmd.posture.crouch = 0.55
+        return cmd
     }
 
     /// Called when a pounce on the lure lands.
@@ -145,7 +252,10 @@ extension World {
         guard save.settings.preyHandlingEnabled else { return nil }
         return insects.filter { ins in
             switch ins.phase {
-            case .flying, .landed, .stuck: return ins.position.distance(to: p) < ins.species.size * 0.7 + 7
+            // Small, fast fliers (mosquitoes, gnats) get a generous target; leaving insects can still be caught.
+            case .flying, .landed, .stuck, .leaving:
+                let reach = max(ins.species.size * 0.7 + 7, 15) + min(ins.velocity.length * 0.05, 12)
+                return ins.position.distance(to: p) < reach
             default: return false
             }
         }.min { $0.position.distance(to: p) < $1.position.distance(to: p) }?.id

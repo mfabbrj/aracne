@@ -108,6 +108,12 @@ Ogni zampa ha un'anatomia nel sistema del corpo (anca, posizione di riposo del p
 - Monitor: `ScreenGeometry.currentTerrain(settings)` filtra i display. `World.setTerrain` non elimina nulla: `transfer` sposta ogni oggetto sul primo display rimasto mantenendo la distanza dall'angolo più vicino; la ragnatela viene ricostruita dal blueprint traslato, con lo stesso avanzamento.
 - Lingua: `tr(it, en)` sceglie la stringa secondo `L10n`, impostato da `AppSettings.language` (Sistema/Italiano/English).
 
+## Nascondino, traguardi, concentrazione
+
+- Nascondino (`GameKind.hide`, in `World+Play`): `hide` teletrasporta il ragno su un bordo, rivolto verso l'interno, così il corpo resta in gran parte fuori dallo schermo; `runState` restituisce `hidingCommand` finché è nascosto. `poke` e `beginDrag` passano prima da `hideSeekFound`. L'HUD resta nascosto mentre il ragno è nascosto.
+- Traguardi (`Progression/Achievements.swift`): tabella di obiettivi calcolati da `SaveData`, controllati ogni 3 s in `updateAchievements`; date in `SaveData.achievements`. Al primo controllo su un salvataggio vecchio si sbloccano in silenzio. Le tavolozze da 9 in poi sono premi; i colori automatici usano solo le prime 9.
+- Concentrazione (`World+Focus`): `SaveData.focusUntil`; `updateFocus` tiene il ragno in `.sleeping` senza scadenza, niente spawn, niente reazioni al cursore; `GameController` spegne suoni e notifiche. Scorciatoia globale con `GlobalHotKey` (Carbon, nessun permesso di accessibilità).
+
 ## Motore comportamentale
 
 Macchina a stati con selezione per utilità:

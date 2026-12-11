@@ -47,6 +47,9 @@ It is a native app built with Swift, AppKit, SwiftUI and Core Graphics. There is
   - grab an insect with the mouse and drop it next to the spider to feed it, or on the web to leave it there;
   - *Lure*: a toy fly on a string follows your cursor and the spider stalks and pounces on it;
   - *Insect rain*: 45 seconds of insects around the spider: how many can it catch?
+  - *Hide and seek*: it hides at a screen edge with only its eyes and front legs peeking out. Find it with a click.
+- **Achievements**: 14 milestones in the Den; six of them unlock new colours for the spider.
+- **Focus mode** (⌃⌥⌘F): the spider sleeps in its den and stays still, with no insects, sounds or notifications.
 - **Living webs**: the spider spins webs thread by thread: in a corner it builds a triangular web that fills the corner, glued to both screen edges; along an edge, every anchor line is attached to the screen border. Verlet physics. Drag the mouse through a web to break it, and the spider will repair it. Every few hours it eats its old web and spins a new one somewhere else.
 - **13 insects**: fruit flies, mosquitoes, houseflies, moths, hawk moths, fireflies, crane flies, ladybirds, lacewings, mayflies, cabbage whites, wasps and dragonflies. Each one flies differently, has its own rarity and can get stuck in the web.
   <br><img src="docs/images/insects-strip.png" alt="Insects">
@@ -116,6 +119,9 @@ Aracne è un compagno da scrivania per macOS: un piccolo ragno che cammina sullo
   - prendi un insetto con il mouse e lascialo vicino al ragno per imboccarlo, oppure sulla tela per lasciarcelo;
   - *Esca*: una mosca finta appesa a un filo segue il cursore e il ragno la bracca e ci salta sopra;
   - *Pioggia di insetti*: 45 secondi di insetti attorno al ragno, quanti ne cattura?
+  - *Nascondino*: si nasconde su un bordo dello schermo e spuntano solo occhi e zampe anteriori. Trovalo con un clic.
+- **Traguardi**: 14 obiettivi nella Tana; sei sbloccano nuovi colori per il ragno.
+- **Modalità concentrazione** (⌃⌥⌘F): il ragno dorme nella sua tana e non si muove, senza insetti, suoni né notifiche.
 - **Ragnatele vive**: il ragno le tesse filo per filo: in un angolo costruisce una tela triangolare che riempie l'angolo, incollata a entrambi i bordi dello schermo; lungo un bordo, ogni filo di ancoraggio è attaccato al bordo. Fisica Verlet. Se ci passi sopra trascinando il mouse si rompono, e il ragno le ripara. Ogni qualche ora mangia la vecchia tela e ne tesse una nuova altrove.
 - **13 insetti**: moscerini, zanzare, mosche, falene, sfingi, lucciole, tipule, coccinelle, crisope, efemere, cavolaie, vespe e libellule. Ognuno vola in modo diverso, ha una sua rarità e può restare impigliato nella tela.
 - **Crescita**: XP e livelli senza tetto. Con la muta il ragno lascia sul desktop la vecchia pelle.

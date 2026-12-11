@@ -62,11 +62,22 @@ public enum WorldEvent: Sendable, Equatable {
     case gameStarted(GameKind)
     case gameScored(GameKind, score: Int)
     case gameEnded(GameKind, score: Int, record: Bool)
+    case achievementUnlocked(String)
+    case focusChanged(Bool)
 }
 
 public enum GameKind: String, Codable, Sendable {
     case lure   // a toy fly on a string follows the cursor; the spider pounces on it
     case rush   // a short shower of insects around the spider: catch as many as possible
+    case hide   // hide and seek: the spider peeks from a screen edge, click it to find it
+
+    public var localizedName: String {
+        switch self {
+        case .lure: return tr("Esca", "Lure")
+        case .rush: return tr("Pioggia di insetti", "Insect rain")
+        case .hide: return tr("Nascondino", "Hide and seek")
+        }
+    }
 }
 
 /// A running play session.
@@ -77,6 +88,16 @@ public struct GameSession: Sendable, Equatable {
     public internal(set) var score = 0
     var spawnTimer = 0.0
     var lureId: Int?
+    // Hide and seek.
+    public static let hideRounds = 3
+    public static let hideRoundTime = 25.0
+    public internal(set) var round = 0
+    public internal(set) var found = 0
+    public internal(set) var hidden = false
+    var hideSpot: Vec2?
+    var hideInward = Vec2(1, 0)
+    var hideTime = 0.0
+    var pause = 0.0
 }
 
 /// Lifetime results of play sessions (stored in the save).
@@ -87,7 +108,18 @@ public struct GameStats: Codable, Equatable, Sendable {
     public var lureBest = 0
     public var rushGames = 0
     public var rushBest = 0
+    public var hideGames = 0
+    public var hideFound = 0
+    public var hideBest = 0
     public init() {}
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func i(_ k: CodingKeys) -> Int { (try? c.decodeIfPresent(Int.self, forKey: k)) ?? 0 }
+        handFed = i(.handFed); lureGames = i(.lureGames); lureCatches = i(.lureCatches); lureBest = i(.lureBest)
+        rushGames = i(.rushGames); rushBest = i(.rushBest)
+        hideGames = i(.hideGames); hideFound = i(.hideFound); hideBest = i(.hideBest)
+    }
 }
 
 /// Facial expression (used by the cute style).

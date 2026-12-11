@@ -68,9 +68,10 @@ public final class Locomotion {
 
     // MARK: Mode changes
 
-    public func teleport(to p: Vec2) {
+    public func teleport(to p: Vec2, heading h: Double? = nil) {
         position = p
         velocity = .zero
+        if let h { heading = h }
         rig.reset(position: p, heading: heading, scale: scale)
     }
 

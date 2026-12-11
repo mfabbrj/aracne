@@ -171,7 +171,8 @@ struct MoodCard: View {
                 }
                 .font(.callout)
                 if let g = model.game {
-                    Label(tr("Sta giocando: \(Int(g.remaining.rounded(.up))) s, \(g.score) prese", "Playing: \(Int(g.remaining.rounded(.up))) s, \(g.score) catches"),
+                    Label(g.kind == .hide ? tr("Gioca a nascondino: \(g.score) punti", "Playing hide and seek: \(g.score) points")
+                                          : tr("Sta giocando: \(Int(g.remaining.rounded(.up))) s, \(g.score) prese", "Playing: \(Int(g.remaining.rounded(.up))) s, \(g.score) catches"),
                           systemImage: "gamecontroller")
                         .font(.callout)
                 }
@@ -221,8 +222,9 @@ struct GamesCard: View {
                     Text(tr("Giochi", "Games")).font(.headline)
                     Spacer()
                     if model.game == nil {
-                        Button(tr("Esca", "Lure")) { model.controller.startGame(.lure) }
-                        Button(tr("Pioggia di insetti", "Insect rain")) { model.controller.startGame(.rush) }
+                        Button(GameKind.lure.localizedName) { model.controller.startGame(.lure) }
+                        Button(GameKind.rush.localizedName) { model.controller.startGame(.rush) }
+                        Button(GameKind.hide.localizedName) { model.controller.startGame(.hide) }
                     } else {
                         Button(tr("Termina il gioco", "End game")) { model.controller.endGame() }
                     }
@@ -232,9 +234,11 @@ struct GamesCard: View {
                     LabeledValue(title: tr("Prese all'esca", "Lure catches"), value: "\(g.lureCatches)")
                     LabeledValue(title: tr("Record esca", "Lure record"), value: "\(g.lureBest)")
                     LabeledValue(title: tr("Record pioggia", "Rain record"), value: "\(g.rushBest)")
+                    LabeledValue(title: tr("Trovato a nascondino", "Found at hide and seek"), value: "\(g.hideFound)")
+                    LabeledValue(title: tr("Record nascondino", "Hide-and-seek record"), value: "\(g.hideBest)")
                 }
-                Text(tr("Trascina un insetto vicino al ragno per imboccarlo, oppure sulla ragnatela per farcelo restare.",
-                        "Drag an insect next to the spider to feed it, or onto the web to leave it there."))
+                Text(tr("Trascina un insetto vicino al ragno per imboccarlo, oppure sulla ragnatela per farcelo restare. A nascondino il ragno spunta da un bordo dello schermo: cliccalo per trovarlo.",
+                        "Drag an insect next to the spider to feed it, or onto the web to leave it there. At hide and seek the spider peeks from a screen edge: click it to find it."))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
