@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.1] — 2026-12-11
+
+### Changed
+- Lower CPU use: the spider is redrawn only when its picture actually changes (a still, breathing spider costs almost nothing), insect sprites are redrawn at most 30 times a second while still moving smoothly, flying insects and trembling silk no longer force 60 fps (only the spider's own movement does), and drawing layers use an 8-bit backing store.
+
+### Modificato
+- Meno CPU: il ragno viene ridisegnato solo quando la sua immagine cambia davvero (un ragno fermo che respira non costa quasi nulla), gli insetti vengono ridisegnati al massimo 30 volte al secondo pur muovendosi in modo fluido, insetti in volo e tela che vibra non forzano più i 60 fps (solo i movimenti del ragno lo fanno), e i layer di disegno usano un buffer a 8 bit.
+
 ## [1.6.0] — 2026-12-11
 
 ### Added

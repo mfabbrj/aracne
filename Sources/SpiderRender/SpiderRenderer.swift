@@ -468,3 +468,21 @@ public extension Vec2 {
     var cg: CGPoint { CGPoint(x: x, y: y) }
     init(_ p: CGPoint) { self.init(Double(p.x), Double(p.y)) }
 }
+
+extension SpiderPose {
+    /// Quantised fingerprint of everything that changes the drawing: equal keys draw the same
+    /// image, so the sprite need not be redrawn (the breathing of a still spider is sub-pixel).
+    public func drawKey() -> [Int32] {
+        let pos = style == .pixel ? max(0.5, look.pixelSize) : 0.25
+        func q(_ v: Double, _ step: Double) -> Int32 { Int32(clamping: Int((v / step).rounded())) }
+        var k: [Int32] = [q(position.x, pos), q(position.y, pos), q(heading, 0.01), q(hipHeight, 0.25), q(elevation, 0.25),
+                          q(scale, 0.005), q(abdomenSwing, 0.02), q(sin(palpPhase), 0.1), q(palpRaise, 0.05), q(chelicerae, 0.1),
+                          q(sin(breathing * 2.2) * scale * 0.4, pos), q(teneral, 0.02), q(premolt, 0.02), q(eyesShine, 0.1),
+                          q(lookAngle, 0.05), q(lookAmount, 0.1), q(blink, 0.1), q(bounce, 0.05),
+                          Int32(moltCount), isExuvia ? 1 : 0, Int32(truncatingIfNeeded: appearanceSeed)]
+        for l in legs {
+            for j in [l.hip, l.knee, l.ankle, l.foot] { k.append(q(j.p.x, pos)); k.append(q(j.p.y, pos)); k.append(q(j.h, 0.5)) }
+        }
+        return k
+    }
+}

@@ -6,6 +6,12 @@ import SpiderRender
 /// CALayer that draws through a closure, with implicit animations disabled.
 final class DrawLayer: CALayer {
     var drawer: ((CGContext) -> Void)?
+    override init() {
+        super.init()
+        contentsFormat = .RGBA8Uint   // 8-bit backing store: half the memory traffic of the default on wide-gamut screens
+    }
+    override init(layer: Any) { super.init(layer: layer) }
+    required init?(coder: NSCoder) { super.init(coder: coder) }
     override func draw(in ctx: CGContext) { drawer?(ctx) }
     override func action(forKey event: String) -> CAAction? { NSNull() }
 }
@@ -36,6 +42,9 @@ final class OverlayView: NSView {
     private let strand = StrandLayer()
     private var insectLayers: [Int: DrawLayer] = [:]
     private var exuviaLayers: [UUID: DrawLayer] = [:]
+    private var lastSpiderKey: [Int32] = []
+    private var lastSpiderLook: (SpiderStyle, SpiderLook, SpiderExpression, Bool)?
+    private var insectDrawnAt: [Int: CFTimeInterval] = [:]
     private var lastWebRevision = -1
     private var lastWebOpacity = -1.0
     private var lastWebBounds = CGRect.zero
@@ -116,14 +125,22 @@ final class OverlayView: NSView {
         let ext = pose.extent + (showShadow ? 25 * pose.scale : 4)
         let spiderRect = Rect(x: pose.position.x - ext, y: pose.position.y - ext, width: 2 * ext, height: 2 * ext)
         if spiderRect.intersects(vis) {
-            spiderLayer.isHidden = false
-            spiderLayer.frame = local(spiderRect)
-            spiderLayer.contentsScale = scale
-            spiderLayer.drawer = { ctx in
-                ctx.translateBy(x: -spiderRect.minX, y: -spiderRect.minY)
-                SpiderRenderer.draw(pose, in: ctx, shadow: showShadow)
+            // Redraw only when the picture would change.
+            let key = pose.drawKey()
+            let look = (pose.style, pose.look, pose.expression, showShadow)
+            let same = key == lastSpiderKey && lastSpiderLook.map { $0.0 == look.0 && $0.1 == look.1 && $0.2 == look.2 && $0.3 == look.3 } == true
+            if !same || spiderLayer.isHidden || spiderLayer.contentsScale != scale {
+                lastSpiderKey = key
+                lastSpiderLook = look
+                spiderLayer.isHidden = false
+                spiderLayer.frame = local(spiderRect)
+                spiderLayer.contentsScale = scale
+                spiderLayer.drawer = { ctx in
+                    ctx.translateBy(x: -spiderRect.minX, y: -spiderRect.minY)
+                    SpiderRenderer.draw(pose, in: ctx, shadow: showShadow)
+                }
+                spiderLayer.setNeedsDisplay()
             }
-            spiderLayer.setNeedsDisplay()
         } else {
             spiderLayer.isHidden = true
         }
@@ -227,17 +244,23 @@ final class OverlayView: NSView {
                 return l
             }()
             layer.zPosition = ins.isStuck ? 2 : 5
-            layer.frame = local(r)
-            let snapshot = ins
-            layer.drawer = { ctx in
-                ctx.translateBy(x: -r.minX, y: -r.minY)
-                InsectRenderer.draw(snapshot, in: ctx)
+            layer.frame = local(r)                       // the layer follows the insect every frame…
+            // …but its picture (wings, struggle, glow) is redrawn at most ~30 times a second.
+            let now = CACurrentMediaTime()
+            if now - (insectDrawnAt[ins.id] ?? 0) >= 1.0 / 32 {
+                insectDrawnAt[ins.id] = now
+                let snapshot = ins
+                layer.drawer = { ctx in
+                    ctx.translateBy(x: -r.minX, y: -r.minY)
+                    InsectRenderer.draw(snapshot, in: ctx)
+                }
+                layer.setNeedsDisplay()
             }
-            layer.setNeedsDisplay()
         }
         for (id, l) in insectLayers where !alive.contains(id) {
             l.removeFromSuperlayer()
             insectLayers[id] = nil
+            insectDrawnAt[id] = nil
         }
     }
 

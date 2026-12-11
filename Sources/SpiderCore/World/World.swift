@@ -191,8 +191,9 @@ public final class World {
     public var activity: ActivityLevel {
         if state == .held || state == .falling || body.isJumping || state == .hanging { return .high }
         if body.speed > 2 * body.scale || body.rig.anyStepping { return .high }
-        if insects.contains(where: { $0.phase == .flying || $0.phase == .leaving }) { return .high }
-        if let w = web, !w.isAsleep || !w.debris.isEmpty { return .high }
+        // Insects and trembling silk look smooth at 30 fps; only the spider's own motion needs more.
+        if insects.contains(where: { $0.phase == .flying || $0.phase == .leaving || $0.phase == .scripted }) { return .normal }
+        if let w = web, !w.isAsleep || !w.debris.isEmpty { return .normal }
         if !exuviae.isEmpty && exuviae.contains(where: { $0.age > Exuvia.lifetime - 20 }) { return .normal }
         switch state {
         case .sleeping: return insects.isEmpty ? .dormant : .calm
