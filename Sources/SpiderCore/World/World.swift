@@ -96,7 +96,8 @@ public final class World {
         body = Locomotion(position: start, heading: rng.range(-.pi, .pi), scale: scale, config: config, seed: save.spider.appearanceSeed)
         body.rig.legScale = World.legScale(style: save.settings.spiderStyle, look: save.settings.look)
         body.rig.reset(position: start, heading: body.heading, scale: scale)
-        if let bp = save.web, terrain.contains(bp.hub) {
+        // Webs from before 1.3.0 hang in the void: drop them so a new, edge-anchored one is spun.
+        if let bp = save.web, bp.layout != nil, terrain.contains(bp.hub) {
             web = SpiderWeb(blueprint: bp, config: config)
         }
         self.save.web = web?.blueprint

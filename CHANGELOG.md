@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.1] — 2026-12-11
+
+### Fixed
+- A web spun before 1.3.0 (hanging in the void) is discarded at launch, so the spider spins a new one attached to the screen edges without having to break the old one.
+
+### Corretto
+- Una ragnatela tessuta prima della 1.3.0 (appesa nel vuoto) viene eliminata all'avvio, così il ragno ne tesse una nuova attaccata ai bordi dello schermo senza doverla rompere.
+
 ## [1.3.0] — 2026-12-11
 
 ### Added

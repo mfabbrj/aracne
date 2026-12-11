@@ -50,6 +50,8 @@ public struct WebBlueprint: Codable, Equatable, Sendable {
     public var stepsCompleted: Int
     public var brokenThreads: [Int]
     public var createdAt: Date
+    /// 2 = anchors cast to the screen edges (1.3.0+); nil = older free-hanging web.
+    public var layout: Int? = nil
 }
 
 /// Procedural orb web with a simplified Verlet tension simulation.
@@ -88,7 +90,7 @@ public final class SpiderWeb {
             }
         }
         self.init(blueprint: WebBlueprint(seed: seed, hub: hub, radius: radius, anchors: anchors,
-                                          stepsCompleted: 0, brokenThreads: [], createdAt: Date()), config: config)
+                                          stepsCompleted: 0, brokenThreads: [], createdAt: Date(), layout: 2), config: config)
     }
 
     /// Anchor points on the edges of the display that contains the hub: rays cast from the hub,

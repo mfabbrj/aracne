@@ -35,3 +35,18 @@ struct WebAnchorTests {
         #expect(web.blueprint0.anchors.count == 5)
     }
 }
+
+@Test func legacyFreeHangingWebIsReplaced() {
+    let terrain = TestSupport.terrain
+    var save = SaveData()
+    save.web = WebBlueprint(seed: 7, hub: Vec2(700, 450), radius: 90,
+                            anchors: [Vec2(600, 350), Vec2(800, 350), Vec2(700, 560)],
+                            stepsCompleted: 999, brokenThreads: [], createdAt: Date())
+    let old = World(save: save, terrain: terrain, seed: 1)
+    #expect(old.web == nil)
+    #expect(old.save.web == nil)
+
+    save.web?.layout = 2
+    let current = World(save: save, terrain: terrain, seed: 1)
+    #expect(current.web != nil)
+}
