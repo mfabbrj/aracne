@@ -60,6 +60,9 @@ extension World {
         }
         // Gentle Zzz while asleep.
         if state == .sleeping && emote == nil && rng.chance(dt * 0.25) { show(.sleepy, duration: 3) }
+        // Dozing while resting: rarer Zzz, once it has settled down.
+        stillTime = body.speed < 3 ? stillTime + dt : 0
+        if state == .resting && stillTime > 5 && emote == nil && rng.chance(dt * 0.1) { show(.sleepy, duration: 2.5) }
     }
 
     /// How much the spider enjoys being stroked right now (0...1).

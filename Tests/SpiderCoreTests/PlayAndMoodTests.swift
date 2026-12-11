@@ -101,6 +101,19 @@ struct PlayAndMoodTests {
         #expect(w.emote?.kind == .annoyed)
     }
 
+    @Test func restingSpiderDozesWithZzz() {
+        let w = TestSupport.world { s in s.settings.insectsEnabled = false }
+        TestSupport.run(w, seconds: 0.5)
+        w.enter(.resting)
+        var dozed = false
+        for _ in 0..<(60 * 180) where !dozed {
+            _ = w.update(dt: 1.0 / 60, perception: Perception(hour: 14))
+            if w.state == .resting, w.emote?.kind == .sleepy { dozed = true }
+            if w.state != .resting && w.state.tier < 2 { w.enter(.resting) }
+        }
+        #expect(dozed)
+    }
+
     @Test func rubbingTheCursorOverTheSpiderPetsIt() {
         let w = TestSupport.world()
         TestSupport.run(w, seconds: 0.5)

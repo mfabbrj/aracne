@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.5] — 2026-12-11
+
+### Changed
+- A resting spider dozes: once it has settled down, a Zzz appears now and then (less often than when it is asleep).
+
+### Modificato
+- Il ragno che riposa sonnecchia: una volta fermo, ogni tanto compare uno Zzz (meno spesso di quando dorme).
+
 ## [1.3.4] — 2026-12-11
 
 ### Fixed

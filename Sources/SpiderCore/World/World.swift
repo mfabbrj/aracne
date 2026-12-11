@@ -61,6 +61,7 @@ public final class World {
     var lastMealTime = -1000.0
     var petAccumulator = 0.0
     var lastStrokeTime = -100.0
+    var stillTime = 0.0
     var webCooldown = 0.0
     var secondsSinceGroom = 30.0
     var secondsSinceHang = 120.0
