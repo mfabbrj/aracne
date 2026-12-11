@@ -713,8 +713,7 @@ extension World {
     func webSite() -> Vec2? {
         let r = webRadius()
         let windows = save.settings.sensesWindows ? perception.windows : []
-        var best: Vec2?
-        var bestScore = -Double.infinity
+        var candidates: [(c: Vec2, s: Double)] = []
         for _ in 0..<40 {
             let region = terrain.regions[Int(rng.unit() * Double(terrain.regions.count)) % terrain.regions.count]
             guard region.width > r * 4, region.height > r * 4 else { continue }
@@ -730,14 +729,22 @@ extension World {
             var probe = SeededRandom(seed: 1)
             guard SpiderWeb.edgeAnchors(hub: c, radius: r, terrain: terrain, rng: &probe).count >= 3 else { continue }
             let footprint = Rect(x: c.x - r * 1.5, y: c.y - r * 1.5, width: 3 * r, height: 3 * r)
-            var s = c.y > region.center.y ? 0.3 : 0                          // webs look best hanging from the top
+            var s = c.y > region.center.y ? 0.15 : 0                         // a slight preference for the top
             if save.settings.layerMode == .aboveWindows { s -= Double(windows.filter { $0.intersects(footprint) }.count) * 0.5 }
-            if let cur = perception.cursor { s += min(cur.distance(to: c) / 1000, 0.4) }
-            s -= c.distance(to: body.position) / 3000
-            s += rng.range(0, 0.2)
-            if s > bestScore { bestScore = s; best = c }
+            if let cur = perception.cursor { s += min(cur.distance(to: c) / 1000, 0.2) }
+            s -= c.distance(to: body.position) / 5000
+            // Move on: avoid the spot of the previous web.
+            if let prev = previousWebHub, prev.distance(to: c) < r * 5 { s -= 1 }
+            candidates.append((c, s))
         }
-        return best
+        // Weighted draw instead of the best score, so the spider does not always pick the same corner.
+        let weights: [Double] = candidates.map { exp($0.s * 3) }
+        var pick = rng.unit() * weights.reduce(0, +)
+        for (k, wgt) in weights.enumerated() {
+            pick -= wgt
+            if pick <= 0 { return candidates[k].c }
+        }
+        return candidates.last?.c
     }
 
     func rare(_ what: String) {

@@ -68,6 +68,7 @@ public final class World {
     var lastRareTime = -10_000.0
     var lastStepCount = 0
     var webCheckTimer = 0.0
+    var previousWebHub: Vec2?
 
     // Molting / growth visuals.
     public internal(set) var moltProgress = 0.0
@@ -555,17 +556,29 @@ public final class World {
             // A web reduced to tatters is abandoned.
             if w.isComplete && w.integrity < 0.3 && state != .buildingWeb {
                 abandonWeb()
+            } else if shouldRecycleWeb(w) {
+                // Orb weavers eat their old web and spin a fresh one, often somewhere else.
+                abandonWeb(detail: tr("Ha mangiato la vecchia ragnatela per riciclarne la seta", "Ate its old web to recycle the silk"))
             }
         }
     }
 
-    func abandonWeb() {
+    /// A web lasts a few hours (2–6, fixed per web), then is recycled when the spider is calm.
+    func shouldRecycleWeb(_ w: SpiderWeb) -> Bool {
+        guard w.isComplete, game == nil, carriedInsect == nil, !insects.contains(where: { $0.isStuck }),
+              [.idle, .resting, .grooming, .walking, .exploring].contains(state) else { return false }
+        let lifespan = 3600 * (2 + Double(w.blueprint0.seed % 1000) / 1000 * 4)
+        return perception.date.timeIntervalSince(w.createdAt) > lifespan
+    }
+
+    func abandonWeb(detail: String? = nil) {
+        previousWebHub = web?.hub
         web = nil
         save.web = nil
         webCooldown = 90
         activeSilk = nil
         emit(.webAbandoned)
-        save.appendHistory(HistoryEvent(date: perception.date, kind: .webDestroyed, detail: tr("Ragnatela abbandonata", "Web abandoned")), cap: config.maxHistoryEvents)
+        save.appendHistory(HistoryEvent(date: perception.date, kind: .webDestroyed, detail: detail ?? tr("Ragnatela abbandonata", "Web abandoned")), cap: config.maxHistoryEvents)
         for i in insects.indices where insects[i].isStuck { insects[i].phase = .leaving }
     }
 

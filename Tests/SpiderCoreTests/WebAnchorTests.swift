@@ -84,3 +84,37 @@ struct WebAnchorTests {
     }
     RenderTests.writePNG(try #require(ctx.makeImage()), "corner-web.png")
 }
+
+@Test func webSitesVaryAndAvoidThePreviousSpot() {
+    var corners = Set<String>()
+    for seed in UInt64(1)...24 {
+        let w = TestSupport.world(seed: seed)
+        guard let c = w.webSite() else { continue }
+        corners.insert("\(c.x < 720 ? "L" : "R")\(c.y < 437 ? "B" : "T")")
+    }
+    #expect(corners.count >= 3)
+
+    var moved = 0
+    for seed in UInt64(1)...20 {
+        let w = TestSupport.world(seed: seed)
+        guard let first = w.webSite() else { continue }
+        w.previousWebHub = first
+        if let next = w.webSite(), next.distance(to: first) > w.webRadius() * 5 { moved += 1 }
+    }
+    #expect(moved >= 18)
+}
+
+@Test func oldWebIsRecycledWhenCalm() {
+    let w = TestSupport.world { s in s.settings.insectsEnabled = false }
+    TestSupport.run(w, seconds: 0.5)
+    let fresh = SpiderWeb(hub: Vec2(140, 760), radius: 70, terrain: w.terrain, seed: 3)
+    var bp = fresh.blueprint
+    bp.createdAt = Date().addingTimeInterval(-7 * 3600)
+    let old = SpiderWeb(blueprint: bp)
+    while !old.isComplete { old.completeCurrentStep() }
+    w.web = old
+    w.enter(.idle)
+    for _ in 0..<(60 * 3) { _ = w.update(dt: 1.0 / 60, perception: Perception(hour: 14)) }
+    #expect(w.web == nil || w.web !== old)
+    #expect(w.previousWebHub == old.hub)
+}

@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.3.7] — 2026-12-11
+
+### Changed
+- Webs no longer last forever: after 2–6 hours, when the spider is calm, it eats its old web (as real orb weavers do, to recycle the silk) and spins a new one.
+- The web site is drawn at random among good spots (all corners and edges of every allowed display) and avoids the spot of the previous web.
+
+### Modificato
+- Le ragnatele non durano più per sempre: dopo 2–6 ore, quando è tranquillo, il ragno mangia la vecchia tela (come fanno i veri ragni tessitori, per riciclare la seta) e ne tesse una nuova.
+- Il posto della tela viene estratto a caso tra quelli adatti (tutti gli angoli e i bordi dei monitor consentiti) ed evita il punto della tela precedente.
+
 ## [1.3.6] — 2026-12-11
 
 ### Fixed
