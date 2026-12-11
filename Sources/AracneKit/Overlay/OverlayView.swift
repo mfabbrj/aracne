@@ -41,6 +41,10 @@ final class OverlayView: NSView {
     private var lastWebBounds = CGRect.zero
     /// Global (AppKit) origin of this view's display.
     var screenOrigin: CGPoint = .zero
+    /// Draws a second spider on top of the main view; never takes mouse events.
+    var passive = false
+
+    override func hitTest(_ point: NSPoint) -> NSView? { passive ? nil : super.hitTest(point) }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -87,6 +91,7 @@ final class OverlayView: NSView {
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         trackingAreas.forEach(removeTrackingArea)
+        guard !passive else { return }
         addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseMoved, .activeAlways, .inVisibleRect], owner: self))
     }
 
@@ -148,7 +153,7 @@ final class OverlayView: NSView {
         if let g = world.game, !g.hidden {
             let text = g.kind == .hide
                 ? "\(g.kind.localizedName)  ·  \(g.found)/\(g.round)  ·  \(tr("punti", "points")): \(g.score)"
-                : "\(g.kind.localizedName)  ·  \(Int(g.remaining.rounded(.up))) s  ·  \(tr("prese", "catches")): \(g.score)"
+                : "\(g.kind.localizedName)  ·  \(Int(g.remaining.rounded(.up))) s  ·  \(g.kind == .lure || g.kind == .rush ? tr("prese", "catches") : tr("punti", "points")): \(g.score)"
             let c = pose.position + Vec2(0, lift + emoteSize * 2 + 14)
             let w = 210.0, h = 20.0
             let r = Rect(x: c.x - w / 2, y: c.y - h / 2, width: w, height: h)

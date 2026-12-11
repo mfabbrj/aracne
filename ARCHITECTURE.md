@@ -108,6 +108,12 @@ Ogni zampa ha un'anatomia nel sistema del corpo (anca, posizione di riposo del p
 - Monitor: `ScreenGeometry.currentTerrain(settings)` filtra i display. `World.setTerrain` non elimina nulla: `transfer` sposta ogni oggetto sul primo display rimasto mantenendo la distanza dall'angolo più vicino; la ragnatela viene ricostruita dal blueprint traslato, con lo stesso avanzamento.
 - Lingua: `tr(it, en)` sceglie la stringa secondo `L10n`, impostato da `AppSettings.language` (Sistema/Italiano/English).
 
+## Pesca, difesa, stagioni, coinquilino
+
+- Pesca al filo e difesa della tela (`World+Fishing`): gli insetti del gioco sono in fase `.scripted`, mossi dal gioco e ignorati dalla caccia normale. Nella pesca il ragno resta in `.hanging`; `fishingScroll` cambia la lunghezza del filo e l'aggancio in alto segue il mouse. Nella difesa l'insetto arriva su un punto della tela e resta `.stuck`, oppure, se è una vespa, taglia la seta (`SpiderWeb.cut`). `waspAt` e `shooWasp` gestiscono il clic.
+- Stagioni (`Model/Season.swift`): `Season.of(date)`, attività degli insetti e fattori per specie; `Moon.phase` calcolata da una luna nuova di riferimento. Le specie a evento hanno peso zero fuori dalla loro finestra. Rugiada: `World.dewAmount` imposta `SpiderWeb.dew`, che `WebRenderer` disegna.
+- Coinquilino: un secondo `World` gestito da `GameController`, con salvataggio in `Companion/save.json`, consumo di fame a zero e insetti disattivati. Viene disegnato da `OverlayView` passive, sottoviste che non ricevono clic. `updateCompanion` sincronizza la concentrazione e risolve le dispute (`territoryDispute`).
+
 ## Fame e compagnia
 
 `World+Care`: `hungerLevel` (0/1/2) emette `hungerChanged`, mostra l'emozione `.hungry` a intervalli e riduce la velocità (`hungerSpeedFactor`), con postura abbattuta a livello 2. `updateCompany` usa `userIdleSeconds` (appisolarsi dopo 5 minuti, `userReturned` e saluto al ritorno) e `Perception.activeWindow`, la prima finestra normale nell'ordine del window server: imposta `companionSpot` sul bordo superiore ed entra in `.resting`, che lo usa come destinazione.

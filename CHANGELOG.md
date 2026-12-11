@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.6.0] — 2026-12-11
+
+### Added
+- *Thread fishing*: the spider dangles from the top of the screen; scroll to raise and lower it, move the mouse to steer it, and catch the insects flying past. Rarer insects are worth more.
+- *Defend the web* (needs a finished web): insects fly at the web in faster and faster waves. Most get stuck and the spider eats them; wasps tear the silk unless you click them away.
+- Seasons: insect numbers and species follow the time of year (fireflies in summer, mayflies in spring, crane flies in autumn, few insects in winter). Dew beads the web in the early morning. The Den shows the season and the full moon.
+- Two special-event species: the stag beetle (June–July evenings) and the great peacock moth (full-moon nights). The bestiary tells you when to look for them; a new achievement rewards catching one.
+- A lodger (Settings → Behaviour): a second spider with its own name, colours and character, saved separately. It spins its own web and does not hunt; when the two meet, one stands its ground and the other backs off. It sleeps in focus mode too.
+
+### Aggiunto
+- *Pesca al filo*: il ragno pende dall'alto dello schermo; con la rotella lo fai salire e scendere, col mouse lo sposti, e cattura gli insetti che passano. Gli insetti più rari valgono di più.
+- *Difendi la tela* (serve una ragnatela finita): gli insetti volano verso la tela a ondate sempre più rapide. Quasi tutti restano impigliati e il ragno li mangia; le vespe strappano la seta se non le scacci con un clic.
+- Stagioni: numero e specie degli insetti seguono il periodo dell'anno (lucciole d'estate, efemere in primavera, tipule in autunno, pochi insetti d'inverno). Al mattino presto la tela si copre di rugiada. La Tana mostra la stagione e la luna piena.
+- Due specie a evento: il cervo volante (sere di giugno e luglio) e la pavonia maggiore (notti di luna piena). Il bestiario dice quando cercarle; un nuovo traguardo premia chi ne cattura una.
+- Un coinquilino (Impostazioni → Comportamento): un secondo ragno con nome, colori e carattere propri, salvato a parte. Tesse la sua tela e non caccia; quando i due si incontrano, uno tiene la posizione e l'altro si ritira. Anche lui dorme in modalità concentrazione.
+
 ## [1.5.0] — 2026-12-11
 
 ### Added

@@ -34,6 +34,9 @@ struct BestiaryView: View {
                             } else {
                                 Text(e.encounters > 0 ? tr("Avvistato \(e.encounters) volte, mai catturato.", "Seen \(e.encounters) times, never caught.") : tr("Non ancora incontrato.", "Not met yet."))
                                     .font(.callout).foregroundStyle(.secondary)
+                                if let hint = s.appearanceHint {
+                                    Label(hint, systemImage: "moon.stars").font(.caption).foregroundStyle(.purple)
+                                }
                             }
                         }
                     }
@@ -48,6 +51,7 @@ struct BestiaryView: View {
         case .uncommon: return .green
         case .rare: return .blue
         case .veryRare: return .orange
+        case .event: return .purple
         }
     }
 }

@@ -16,8 +16,9 @@ public struct InsectSpawner: Sendable {
         return (-log(u) * mean).clamped(mean * 0.15, mean * 4)
     }
 
-    public static func pickSpecies(isNight: Bool, rng: inout SeededRandom) -> InsectSpecies {
-        let weights = InsectSpecies.allCases.map { $0.spawnWeight(isNight: isNight) }
+    public static func pickSpecies(isNight: Bool, date: Date = Date(), hour: Double? = nil, rng: inout SeededRandom) -> InsectSpecies {
+        let h = hour ?? Double(Calendar.current.component(.hour, from: date))
+        let weights = InsectSpecies.allCases.map { $0.spawnWeight(at: date, hour: h, isNight: isNight) }
         var r = rng.unit() * weights.reduce(0, +)
         for (s, w) in zip(InsectSpecies.allCases, weights) {
             r -= w
@@ -33,14 +34,14 @@ public struct InsectSpawner: Sendable {
     }
 
     /// Returns a new insect when one is due.
-    mutating func update(dt: Double, frequency: Double, currentCount: Int, isNight: Bool,
+    mutating func update(dt: Double, frequency: Double, currentCount: Int, isNight: Bool, date: Date = Date(), hour: Double = 12,
                          terrain: Terrain, config: SimulationConfig, rng: inout SeededRandom) -> Insect? {
         guard frequency > 0 else { return nil }
         timeUntilNext -= dt
         guard timeUntilNext <= 0 else { return nil }
         timeUntilNext = InsectSpawner.sampleInterval(rng: &rng, mean: config.insectBaseInterval / frequency)
         guard currentCount < config.maxConcurrentInsects else { return nil }
-        let species = InsectSpawner.pickSpecies(isNight: isNight, rng: &rng)
+        let species = InsectSpawner.pickSpecies(isNight: isNight, date: date, hour: hour, rng: &rng)
         let entry = terrain.randomEdgePoint(using: &rng)
         let exit = terrain.randomEdgePoint(using: &rng)
         defer { nextId += 1 }

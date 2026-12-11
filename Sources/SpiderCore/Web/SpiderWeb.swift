@@ -504,6 +504,15 @@ public final class SpiderWeb {
 
     private func touch() { revision &+= 1 }
 
+    /// Morning dew on the silk (0…1), drawn as droplets.
+    public private(set) var dew = 0.0
+    public func setDew(_ v: Double) {
+        let v = v.clamped01
+        guard abs(v - dew) > 0.04 || (v == 0 && dew != 0) else { return }
+        dew = v
+        touch()
+    }
+
     /// Bounding rect of everything drawn (anchors included).
     public var bounds: Rect {
         var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity

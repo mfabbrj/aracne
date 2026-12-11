@@ -126,6 +126,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var notifyMolt = true
     public var notifyNewSpecies = true
     public var notifyHunger = true
+    /// A second spider shares the desktop.
+    public var companionEnabled = false
 
     public init() {}
 
@@ -172,6 +174,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         notifyMolt = v(.notifyMolt, d.notifyMolt)
         notifyNewSpecies = v(.notifyNewSpecies, d.notifyNewSpecies)
         notifyHunger = v(.notifyHunger, d.notifyHunger)
+        companionEnabled = v(.companionEnabled, d.companionEnabled)
     }
 
     /// Effective desktop sensing switches after privacy mode is applied.

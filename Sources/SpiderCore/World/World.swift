@@ -244,7 +244,7 @@ public final class World {
         }
         for i in insects.indices where !t.contains(insects[i].position) {
             switch insects[i].phase {
-            case .lure, .carried: continue
+            case .lure, .carried, .scripted: continue
             default: insects[i].position = t.clamp(insects[i].position + World.transfer(insects[i].position, from: old, to: t))
             }
         }
@@ -474,8 +474,8 @@ public final class World {
 
     private func updateInsects(dt: Double, isNight: Bool) {
         if save.settings.insectsEnabled, !isFocusing,
-           let ins = spawner.update(dt: dt, frequency: save.settings.insectFrequency, currentCount: insects.count,
-                                    isNight: isNight, terrain: terrain, config: config, rng: &rng) {
+           let ins = spawner.update(dt: dt, frequency: save.settings.insectFrequency * Season.of(perception.date).insectActivity,
+                                    currentCount: insects.count, isNight: isNight, date: perception.date, hour: perception.hour, terrain: terrain, config: config, rng: &rng) {
             insects.append(ins)
             registerAppearance(of: ins)
         }
@@ -546,7 +546,7 @@ public final class World {
                            cap: config.maxHistoryEvents)
         if first { emit(.newSpecies(ins.species)) }
         addXP(ins.species.experience)
-        gameScoredMeal()
+        gameScoredMeal(ins.species)
     }
 
     // MARK: Web upkeep
@@ -564,6 +564,7 @@ public final class World {
         if webCheckTimer <= 0 {
             webCheckTimer = 2
             save.web = w.blueprint
+            w.setDew(World.dewAmount(hour: perception.hour, season: Season.of(perception.date)))
             // A web reduced to tatters is abandoned.
             if w.isComplete && w.integrity < 0.3 && state != .buildingWeb {
                 abandonWeb()
@@ -580,6 +581,19 @@ public final class World {
               [.idle, .resting, .grooming, .walking, .exploring].contains(state) else { return false }
         let lifespan = 3600 * (2 + Double(w.blueprint0.seed % 1000) / 1000 * 4)
         return perception.date.timeIntervalSince(w.createdAt) > lifespan
+    }
+
+    /// Dew forms before dawn and evaporates mid-morning; little in summer, none on winter frost days.
+    static func dewAmount(hour h: Double, season: Season) -> Double {
+        let base: Double
+        switch h {
+        case 4.5..<6.5: base = (h - 4.5) / 2
+        case 6.5..<8.5: base = 1
+        case 8.5..<10.5: base = 1 - (h - 8.5) / 2
+        default: base = 0
+        }
+        let k: Double = season == .summer ? 0.6 : season == .winter ? 0.4 : 1
+        return base * k
     }
 
     func abandonWeb(detail: String? = nil) {

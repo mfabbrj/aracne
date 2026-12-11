@@ -6,6 +6,11 @@ import SpiderRender
 /// performs dynamic click-through and turns mouse input into world interactions.
 final class OverlayManager: OverlayInteractionDelegate {
     private(set) var windows: [CGDirectDisplayID: OverlayWindow] = [:]
+    private var companionViews: [CGDirectDisplayID: OverlayView] = [:]
+    /// Second spider (drawn only; it reacts to the cursor through its own world).
+    var companion: World? {
+        didSet { if companion == nil { companionViews.values.forEach { $0.clear() } } }
+    }
     private let world: World
     private var layerMode: WindowLayerMode
     private var joinFullscreen: Bool
@@ -38,6 +43,7 @@ final class OverlayManager: OverlayInteractionDelegate {
         for (id, w) in windows where !ids.contains(id) {
             w.orderOut(nil)
             windows[id] = nil
+            companionViews[id] = nil
         }
         for screen in screens {
             let w = windows[screen.displayID] ?? {
@@ -53,6 +59,16 @@ final class OverlayManager: OverlayInteractionDelegate {
                 v.frame = NSRect(origin: .zero, size: screen.frame.size)
                 v.screenOrigin = screen.frame.origin
                 v.updateContentsScale(screen.backingScaleFactor)
+                let cv = companionViews[screen.displayID] ?? {
+                    let cv = OverlayView(frame: v.bounds)
+                    cv.passive = true
+                    v.addSubview(cv)
+                    companionViews[screen.displayID] = cv
+                    return cv
+                }()
+                cv.frame = v.bounds
+                cv.screenOrigin = screen.frame.origin
+                cv.updateContentsScale(screen.backingScaleFactor)
             }
         }
         applyVisibility()
@@ -114,6 +130,7 @@ final class OverlayManager: OverlayInteractionDelegate {
     func render(webOpacity: Double, showShadow: Bool) {
         for (id, w) in windows where isShown && !hiddenDisplays.contains(id) {
             (w.contentView as? OverlayView)?.render(world: world, webOpacity: webOpacity, showShadow: showShadow)
+            if let c = companion { companionViews[id]?.render(world: c, webOpacity: webOpacity, showShadow: showShadow) }
         }
     }
 
@@ -122,7 +139,7 @@ final class OverlayManager: OverlayInteractionDelegate {
     func updateClickThrough(cursor: Vec2) {
         let pose = world.pose
         let overSpider = dragging || carrying || mouseDownPoint != nil || SpiderRenderer.hitTest(pose, point: cursor, tolerance: 4)
-            || world.insectAt(cursor) != nil
+            || world.insectAt(cursor) != nil || world.waspAt(cursor) != nil
         for w in windows.values {
             let capture = overSpider && w.frame.contains(cursor.cg)
             if w.ignoresMouseEvents == capture { w.ignoresMouseEvents = !capture }
@@ -160,6 +177,7 @@ final class OverlayManager: OverlayInteractionDelegate {
         mouseDownPoint = p
         dragging = false
         dragSamples = [(p, ProcessInfo.processInfo.systemUptime)]
+        if world.shooWasp(at: p) { mouseDownPoint = nil; onInteraction?(); return }
         // Prey takes precedence when the click is on an insect rather than on the spider.
         if !world.bodyContains(p, tolerance: 2), let id = world.insectAt(p), world.beginCarry(insect: id, at: p) {
             carrying = true

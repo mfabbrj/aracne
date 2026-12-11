@@ -219,12 +219,34 @@ struct InsectTests {
         #expect(capped == 0)
     }
 
-    @Test func firefliesOnlyAtNight() {
+    @Test func firefliesOnlyOnSummerNights() {
         var rng = SeededRandom(seed: 9)
-        for _ in 0..<5000 { #expect(InsectSpawner.pickSpecies(isNight: false, rng: &rng) != .firefly) }
+        let july = DateComponents(calendar: .current, year: 2026, month: 7, day: 10, hour: 23).date!
+        let december = DateComponents(calendar: .current, year: 2026, month: 12, day: 10, hour: 23).date!
+        for _ in 0..<5000 { #expect(InsectSpawner.pickSpecies(isNight: false, date: july, hour: 14, rng: &rng) != .firefly) }
         var seen = false
-        for _ in 0..<20_000 where InsectSpawner.pickSpecies(isNight: true, rng: &rng) == .firefly { seen = true }
+        for _ in 0..<20_000 where InsectSpawner.pickSpecies(isNight: true, date: july, hour: 23, rng: &rng) == .firefly { seen = true }
         #expect(seen)
+        for _ in 0..<5000 { #expect(InsectSpawner.pickSpecies(isNight: true, date: december, hour: 23, rng: &rng) != .firefly) }
+    }
+
+    @Test func eventSpeciesOnlyInTheirWindow() {
+        var rng = SeededRandom(seed: 4)
+        let juneEvening = DateComponents(calendar: .current, year: 2026, month: 6, day: 20, hour: 21).date!
+        let marchEvening = DateComponents(calendar: .current, year: 2026, month: 3, day: 20, hour: 21).date!
+        var beetle = false
+        for _ in 0..<20_000 where InsectSpawner.pickSpecies(isNight: true, date: juneEvening, hour: 21, rng: &rng) == .stagBeetle { beetle = true }
+        #expect(beetle)
+        for _ in 0..<5000 { #expect(InsectSpawner.pickSpecies(isNight: true, date: marchEvening, hour: 21, rng: &rng) != .stagBeetle) }
+        // Full moon of 2026-08-28; new moon of 2026-08-12.
+        let fullMoon = DateComponents(calendar: .current, year: 2026, month: 8, day: 28, hour: 23).date!
+        let newMoon = DateComponents(calendar: .current, year: 2026, month: 8, day: 12, hour: 23).date!
+        #expect(Moon.isFull(fullMoon))
+        #expect(!Moon.isFull(newMoon))
+        var moth = false
+        for _ in 0..<20_000 where InsectSpawner.pickSpecies(isNight: true, date: fullMoon, hour: 23, rng: &rng) == .peacockMoth { moth = true }
+        #expect(moth)
+        for _ in 0..<5000 { #expect(InsectSpawner.pickSpecies(isNight: true, date: newMoon, hour: 23, rng: &rng) != .peacockMoth) }
     }
 
     @Test func noInsectsWhenDisabled() {

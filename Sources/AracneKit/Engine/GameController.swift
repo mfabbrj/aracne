@@ -24,6 +24,10 @@ final class GameController {
     private var cachedHour = 12.0
     private var cursorPrev: Vec2?
     private var focusHotKey: GlobalHotKey?
+    private var scrollMonitors: [Any] = []
+    private(set) var companion: World?
+    private var lastDispute = Date.distantPast
+    private lazy var companionStore = SaveStore(directory: env.dataDirectory.appendingPathComponent("Companion", isDirectory: true))
     private var listeners: [UUID: () -> Void] = [:]
     private var lastRunning = false
 
@@ -62,6 +66,7 @@ final class GameController {
             world.mutateSave { $0.settings.loginItemOffered = true; $0.settings.launchAtLogin = on || LoginItem.isEnabled }
         }
 
+        if settings.companionEnabled { setCompanion(true) }
         overlay.contextMenuProvider = { [weak self] in self?.makeContextMenu() ?? NSMenu() }
         overlay.rebuildWindows()
 
@@ -153,6 +158,7 @@ final class GameController {
 
     private func screensChanged() {
         world.setTerrain(ScreenGeometry.currentTerrain(settings))
+        companion?.setTerrain(world.terrain)
         overlay.rebuildWindows()
         scheduler.rebind()
         updateRunState()
@@ -199,6 +205,7 @@ final class GameController {
         }
         let events = world.update(dt: dt, perception: p)
         if !events.isEmpty { handle(events) }
+        updateCompanion(dt: dt, perception: p)
 
         // Fast cursor sweeps make the silk tremble.
         if let prev = cursorPrev, dt > 0 {
@@ -277,7 +284,10 @@ final class GameController {
                 important = true
             case .gameScored:
                 env.sound.play(.chime, gain: 0.25)
+            case .gameStarted(let kind):
+                if kind == .fishing { installScrollMonitors() }
             case .gameEnded(let kind, let score, let record):
+                removeScrollMonitors()
                 env.sound.play(.chime, gain: 0.5)
                 if record {
                     let what: String
@@ -285,6 +295,8 @@ final class GameController {
                     case .lure: what = tr("Record all'esca: \(score) prese", "Lure record: \(score) catches")
                     case .rush: what = tr("Record nella pioggia di insetti: \(score) catture", "Insect rain record: \(score) catches")
                     case .hide: what = tr("Record a nascondino: \(score) punti", "Hide-and-seek record: \(score) points")
+                    case .fishing: what = tr("Record di pesca al filo: \(score) punti", "Thread fishing record: \(score) points")
+                    case .defense: what = tr("Record nella difesa della tela: \(score) punti", "Web defence record: \(score) points")
                     }
                     autoPhoto(.rareBehavior, caption: what)
                 }
@@ -380,7 +392,10 @@ final class GameController {
         if new.language != old.language { L10n.apply(new.language) }
         if new.displayMode != old.displayMode || new.displayID != old.displayID {
             world.setTerrain(ScreenGeometry.currentTerrain(new))
+            companion?.setTerrain(world.terrain)
         }
+        if new.companionEnabled != old.companionEnabled { setCompanion(new.companionEnabled) }
+        if let c = companion { c.apply(settings: World.companionSettings(from: new, look: c.settings.look)) }
         env.sound.enabled = new.soundEnabled && !world.isFocusing
         env.sound.volume = Float(new.soundVolume)
         overlay.configure(layerMode: new.layerMode, joinFullscreen: !new.autoHideInFullscreen)
@@ -453,6 +468,49 @@ final class GameController {
         do { try env.store.write(world.save) } catch {
             Log.persistence.error("Save failed: \(error.localizedDescription, privacy: .public)")
         }
+        if let c = companion {
+            c.markSessionEnd()
+            try? FileManager.default.createDirectory(at: companionStore.saveURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? companionStore.write(c.save)
+        }
+    }
+
+    // MARK: Second spider
+
+    /// Adds or removes the lodger. Its save is kept, so turning it back on brings the same spider.
+    func setCompanion(_ on: Bool) {
+        if on, companion == nil {
+            var save = (try? companionStore.load()) ?? nil ?? World.companionSave(from: world.save)
+            save.settings = World.companionSettings(from: settings, look: save.settings.look)
+            var cfg = env.config
+            cfg.hungerPerSecond = 0                       // it lives on the main spider's leftovers
+            let c = World(save: save, terrain: world.terrain, config: cfg)
+            companion = c
+            overlay.companion = c
+        } else if !on, let c = companion {
+            try? FileManager.default.createDirectory(at: companionStore.saveURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? companionStore.write(c.save)
+            companion = nil
+            overlay.companion = nil
+        }
+        notifyListeners()
+    }
+
+    private func updateCompanion(dt: Double, perception p: Perception) {
+        guard let c = companion else { return }
+        if world.isFocusing != c.isFocusing {
+            if let end = world.focusUntil, world.isFocusing { c.startFocus(until: end) } else { c.endFocus() }
+        }
+        _ = c.update(dt: dt, perception: p)
+        // Territory: when they meet, one stands its ground and the other backs off.
+        let reach = 55 * max(world.body.scale, c.body.scale, 0.8)
+        guard Date().timeIntervalSince(lastDispute) > 45, world.canDispute, c.canDispute,
+              world.body.position.distance(to: c.body.position) < reach else { return }
+        lastDispute = Date()
+        let mainWins = world.disputeStrength + Double.random(in: 0...0.35) >= c.disputeStrength + Double.random(in: 0...0.35)
+        world.territoryDispute(rival: c.body.position, rivalName: c.spider.name, won: mainWins)
+        c.territoryDispute(rival: world.body.position, rivalName: displayName, won: !mainWins)
+        notifyListeners()
     }
 
     private func dailyBackup() {
@@ -469,6 +527,22 @@ final class GameController {
     // MARK: Play
 
     func startGame(_ kind: GameKind) { world.startGame(kind); notifyListeners() }
+
+    // Scroll wheel drives the fishing thread (global monitor: mouse events need no permission).
+    private func installScrollMonitors() {
+        guard scrollMonitors.isEmpty else { return }
+        let handler: (NSEvent) -> Void = { [weak self] e in
+            let k = e.hasPreciseScrollingDeltas ? 0.5 : 4.0
+            self?.world.fishingScroll(Double(e.scrollingDeltaY) * k)
+        }
+        if let g = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel, handler: handler) { scrollMonitors.append(g) }
+        if let l = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel, handler: { e in handler(e); return e }) { scrollMonitors.append(l) }
+    }
+
+    private func removeScrollMonitors() {
+        scrollMonitors.forEach { NSEvent.removeMonitor($0) }
+        scrollMonitors.removeAll()
+    }
 
     // MARK: Focus mode
 
@@ -526,7 +600,7 @@ final class GameController {
         if let g = world.game {
             let left = Int(g.remaining.rounded(.up))
             let detail = g.kind == .hide ? " · \(tr("round", "round")) \(min(g.round + 1, GameSession.hideRounds))/\(GameSession.hideRounds) · \(g.score) \(tr("punti", "points"))"
-                                         : " · \(left) s · \(g.score)"
+                                         : " · \(left) s · \(g.score) \(tr("punti", "points"))"
             let info = NSMenuItem(title: g.kind.localizedName + detail, action: nil, keyEquivalent: "")
             info.isEnabled = false
             m.addItem(info)
@@ -535,6 +609,11 @@ final class GameController {
             m.addItem(ClosureMenuItem(title: tr("Esca sul cursore (1 minuto)", "Lure on the cursor (1 minute)")) { [weak self] in self?.startGame(.lure) })
             m.addItem(ClosureMenuItem(title: tr("Pioggia di insetti (45 secondi)", "Insect rain (45 seconds)")) { [weak self] in self?.startGame(.rush) })
             m.addItem(ClosureMenuItem(title: tr("Nascondino (3 round)", "Hide and seek (3 rounds)")) { [weak self] in self?.startGame(.hide) })
+            m.addItem(ClosureMenuItem(title: tr("Pesca al filo (1 minuto): rotella per salire e scendere", "Thread fishing (1 minute): scroll to go up and down")) { [weak self] in self?.startGame(.fishing) })
+            let defense = ClosureMenuItem(title: world.web?.isComplete == true ? tr("Difendi la tela (1 minuto): clicca le vespe", "Defend the web (1 minute): click the wasps")
+                                                                               : tr("Difendi la tela (serve una ragnatela finita)", "Defend the web (needs a finished web)")) { [weak self] in self?.startGame(.defense) }
+            defense.isEnabled = world.web?.isComplete == true
+            m.addItem(defense)
         }
         m.addItem(.separator())
         m.addItem(ClosureMenuItem(title: tr("Libera un insetto vicino al ragno", "Release an insect near the spider")) { [weak self] in self?.releaseInsect() })

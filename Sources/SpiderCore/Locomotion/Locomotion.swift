@@ -115,6 +115,11 @@ public final class Locomotion {
         }
     }
 
+    /// Slides the top of the dragline (fishing game).
+    public func moveDraglineAnchor(to a: Vec2) {
+        if case .pendulum(_, let l) = mode { mode = .pendulum(anchor: a, length: l) }
+    }
+
     /// Grabs the surface at the current position: legs re-plant, silk is released.
     public func land() {
         mode = .ground

@@ -8,6 +8,7 @@ public enum InsectPhase: Sendable, Equatable {
     case wrapped                       // wrapped in silk, being eaten
     case carried                       // held by the user's cursor
     case lure                          // toy fly on a string that follows the cursor
+    case scripted                      // moved by a game (fishing, web defence)
     case leaving
 }
 
@@ -65,7 +66,7 @@ public struct Insect: Sendable, Identifiable {
         }
 
         switch phase {
-        case .carried, .lure:
+        case .carried, .lure, .scripted:
             struggle = phase == .carried ? 0.7 : 0
             return
         case .stuck:

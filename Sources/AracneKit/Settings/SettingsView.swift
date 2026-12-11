@@ -206,6 +206,12 @@ struct SettingsView: View {
                 LabeledSlider(title: tr("Velocità di movimento", "Movement speed"), value: model.binding(\.movementSpeed), range: 0.5...1.6, format: { "×\(String(format: "%.1f", $0))" })
                 Toggle(tr("Costruisce la ragnatela", "Builds webs"), isOn: model.binding(\.webBuildingEnabled))
             }
+            Section(tr("Coinquilino", "Lodger")) {
+                Toggle(tr("Un secondo ragno vive sul desktop", "A second spider lives on the desktop"), isOn: model.binding(\.companionEnabled))
+                Text(tr("Ha nome, colori e carattere propri e tesse la sua tela. Vive degli avanzi, quindi non caccia. Quando incontra il tuo ragno difendono il territorio: uno tiene la posizione, l'altro si ritira.",
+                        "It has its own name, colours and character and spins its own web. It lives on leftovers, so it does not hunt. When it meets your spider they defend their territory: one stands its ground, the other backs off."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Section(tr("Insetti", "Insects")) {
                 Toggle(tr("Fai comparire insetti", "Let insects appear"), isOn: model.binding(\.insectsEnabled))
                 LabeledSlider(title: tr("Frequenza di comparsa", "Spawn frequency"), value: model.binding(\.insectFrequency), range: 0.25...3, format: { "×\(String(format: "%.2g", $0))" })

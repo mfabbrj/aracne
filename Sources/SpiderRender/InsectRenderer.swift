@@ -21,6 +21,9 @@ public enum InsectRenderer {
         var tails = false           // three tail filaments (mayfly)
         var fourWings = false       // dragonfly
         var bodyWidth = 0.26
+        var spots = true            // ladybird spots on the wing cases
+        var mandibles = false       // stag beetle "antlers"
+        var eyeSpots = false        // peacock moth
     }
 
     static func look(_ s: InsectSpecies) -> Look {
@@ -71,6 +74,14 @@ public enum InsectRenderer {
             return Look(body: RGBA(0.20, 0.55, 0.80), head: RGBA(0.25, 0.65, 0.45), wing: RGBA(0.88, 0.94, 1.0, 0.3),
                         wingVein: RGBA(0.30, 0.35, 0.40, 0.55), bodyLength: 1.45, wingLength: 0.62, wingWidth: 0.12, broadWings: false,
                         legLength: 0.25, fourWings: true, bodyWidth: 0.12)
+        case .stagBeetle:
+            return Look(body: RGBA(0.36, 0.20, 0.12), head: RGBA(0.16, 0.10, 0.07), wing: RGBA(0.70, 0.60, 0.50, 0.45),
+                        wingVein: RGBA(0.3, 0.25, 0.25, 0.4), bodyLength: 1, wingLength: 0.8, wingWidth: 0.3, broadWings: false,
+                        legLength: 0.36, beetle: true, spots: false, mandibles: true)
+        case .peacockMoth:
+            return Look(body: RGBA(0.42, 0.36, 0.33), head: RGBA(0.36, 0.30, 0.27), wing: RGBA(0.56, 0.50, 0.46, 0.97),
+                        wingVein: RGBA(0.90, 0.86, 0.80, 0.8), bodyLength: 0.7, wingLength: 0.62, wingWidth: 0.36, broadWings: true,
+                        eyeSpots: true)
         }
     }
 
@@ -101,7 +112,7 @@ public enum InsectRenderer {
         }
         let flying: Bool
         switch phase {
-        case .flying, .leaving, .lure, .carried: flying = true
+        case .flying, .leaving, .lure, .carried, .scripted: flying = true
         default: flying = false
         }
         drawInsect(L, species: species, size: size, flying: flying, wingPhase: wingPhase, glow: glow, silhouette: silhouette, ctx: ctx)
@@ -167,7 +178,7 @@ public enum InsectRenderer {
                         if fast { color = color.alpha(color.a * 0.45) }
                         drawWing(ctx, root: CGPoint(x: size * rx, y: side * size * 0.06), angle: angle, length: size * L.wingLength * (L.fourWings ? 1.4 : 1),
                                  width: size * L.wingWidth, broad: L.broadWings, color: color, vein: silhouette ? sil : L.wingVein,
-                                 tip: silhouette ? nil : L.wingTip, side: side)
+                                 tip: silhouette ? nil : L.wingTip, eyeSpot: L.eyeSpots && !silhouette, side: side)
                     }
                 }
             }
@@ -184,7 +195,7 @@ public enum InsectRenderer {
             ctx.fillEllipse(in: dome)
             if !silhouette {
                 ctx.setFillColor(L.head.cg)
-                for (x, y) in [(-0.1, 0.0), (-0.28, 0.2), (-0.28, -0.2), (0.05, 0.22), (0.05, -0.22), (-0.38, 0.0), (0.12, 0.0)] where !(x == 0.12) {
+                for (x, y) in [(-0.1, 0.0), (-0.28, 0.2), (-0.28, -0.2), (0.05, 0.22), (0.05, -0.22), (-0.38, 0.0), (0.12, 0.0)] where !(x == 0.12) && L.spots {
                     ctx.fillEllipse(in: CGRect(x: size * x - size * 0.07, y: size * y - size * 0.07, width: size * 0.14, height: size * 0.14))
                 }
                 ctx.setStrokeColor(L.head.alpha(0.7).cg)
@@ -238,6 +249,17 @@ public enum InsectRenderer {
         let headW = L.fourWings ? size * 0.2 : size * 0.2
         let headH = L.fourWings ? size * 0.3 : size * 0.24
         ctx.fillEllipse(in: CGRect(x: hx, y: -headH / 2, width: headW, height: headH))
+        if L.mandibles {
+            ctx.setStrokeColor((silhouette ? sil : L.body.scaled(0.9)).cg)
+            ctx.setLineWidth(max(0.6, size * 0.07))
+            for side in [-1.0, 1.0] {
+                ctx.move(to: CGPoint(x: hx + headW * 0.8, y: side * size * 0.06))
+                ctx.addCurve(to: CGPoint(x: hx + headW + size * 0.32, y: side * size * 0.04),
+                             control1: CGPoint(x: hx + headW + size * 0.1, y: side * size * 0.24),
+                             control2: CGPoint(x: hx + headW + size * 0.3, y: side * size * 0.2))
+            }
+            ctx.strokePath()
+        }
         if !silhouette {
             ctx.setFillColor(CGColor(gray: 1, alpha: 0.35))
             ctx.fillEllipse(in: CGRect(x: hx + size * 0.09, y: size * 0.02, width: size * 0.06, height: size * 0.05))
@@ -297,7 +319,7 @@ public enum InsectRenderer {
     }
 
     private static func drawWing(_ ctx: CGContext, root: CGPoint, angle: Double, length: Double, width: Double,
-                                 broad: Bool, color: RGBA, vein: RGBA, tip: RGBA? = nil, side: Double) {
+                                 broad: Bool, color: RGBA, vein: RGBA, tip: RGBA? = nil, eyeSpot: Bool = false, side: Double) {
         ctx.saveGState()
         ctx.translateBy(x: root.x, y: root.y)
         ctx.rotate(by: angle)
@@ -335,6 +357,16 @@ public enum InsectRenderer {
             ctx.strokePath()
             ctx.setFillColor(vein.alpha(vein.a * 0.7).cg)
             ctx.fillEllipse(in: CGRect(x: length * 0.55, y: side * width * 0.25 - width * 0.12, width: width * 0.24, height: width * 0.24))
+            if eyeSpot {
+                // Peacock eye: dark ring, rust iris, white glint.
+                let c = CGPoint(x: length * 0.5, y: side * width * 0.3)
+                for (r, col) in [(0.3, RGBA(0.12, 0.10, 0.10)), (0.22, RGBA(0.72, 0.42, 0.22)), (0.12, RGBA(0.10, 0.08, 0.08))] {
+                    ctx.setFillColor(col.cg)
+                    ctx.fillEllipse(in: CGRect(x: c.x - width * r, y: c.y - width * r, width: width * r * 2, height: width * r * 2))
+                }
+                ctx.setFillColor(CGColor(gray: 1, alpha: 0.85))
+                ctx.fillEllipse(in: CGRect(x: c.x - width * 0.02, y: c.y + width * 0.03, width: width * 0.07, height: width * 0.07))
+            }
         } else {
             ctx.strokePath()
         }

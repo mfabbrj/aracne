@@ -36,8 +36,26 @@ struct DashboardView: View {
                         Badge(text: tr("Livello", "Level") + " \(s.level)", symbol: "chart.line.uptrend.xyaxis")
                         Badge(text: model.isRunning ? model.state.localizedName : tr("In pausa", "Paused"), symbol: "waveform.path.ecg")
                         Badge(text: tr("Mute", "Molts") + ": \(s.moltCount)", symbol: "seal")
+                        Badge(text: Season.of(Date()).localizedName + (Moon.isFull(Date()) ? tr(" · luna piena", " · full moon") : ""),
+                              symbol: Moon.isFull(Date()) ? "moon.fill" : Season.of(Date()).symbol)
                     }
                     ProgressCard(xp: s.totalXP, level: s.level)
+                }
+            }
+
+            if let c = model.controller.companion {
+                Card {
+                    HStack(spacing: 12) {
+                        Image(systemName: "person.2.fill").font(.title2).foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(tr("Coinquilino: ", "Lodger: ") + (c.spider.name.isEmpty ? "?" : c.spider.name)).font(.headline)
+                            Text("\(tr("Livello", "Level")) \(c.level) · \(c.mood.localizedName) · \(c.state.localizedName)")
+                                .font(.callout).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button(tr("Congeda", "Say goodbye")) { model.controller.update { $0.companionEnabled = false } }
+                            .help(tr("Lo puoi riaccogliere dalle Impostazioni: tornerà lo stesso ragno.", "You can take it back from Settings: the same spider will return."))
+                    }
                 }
             }
 
@@ -220,30 +238,38 @@ struct GamesCard: View {
 
     var body: some View {
         let g = model.save.games
+        let webReady = model.controller.world.web?.isComplete == true
         Card {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Text(tr("Giochi", "Games")).font(.headline)
                     Spacer()
-                    if model.game == nil {
-                        Button(GameKind.lure.localizedName) { model.controller.startGame(.lure) }
-                        Button(GameKind.rush.localizedName) { model.controller.startGame(.rush) }
-                        Button(GameKind.hide.localizedName) { model.controller.startGame(.hide) }
-                    } else {
+                    if model.game != nil {
                         Button(tr("Termina il gioco", "End game")) { model.controller.endGame() }
                     }
                 }
-                HStack(spacing: 24) {
+                if model.game == nil {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], alignment: .leading, spacing: 8) {
+                        ForEach([GameKind.lure, .rush, .hide, .fishing, .defense], id: \.self) { k in
+                            Button { model.controller.startGame(k) } label: {
+                                Text(k.localizedName).frame(maxWidth: .infinity)
+                            }
+                            .disabled(k == .defense && !webReady)
+                            .help(k == .defense && !webReady ? tr("Serve una ragnatela finita", "Needs a finished web") : "")
+                        }
+                    }
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 16)], alignment: .leading, spacing: 10) {
                     LabeledValue(title: tr("Imboccato", "Hand-fed"), value: "\(g.handFed)")
-                    LabeledValue(title: tr("Prese all'esca", "Lure catches"), value: "\(g.lureCatches)")
                     LabeledValue(title: tr("Record esca", "Lure record"), value: "\(g.lureBest)")
                     LabeledValue(title: tr("Record pioggia", "Rain record"), value: "\(g.rushBest)")
-                    LabeledValue(title: tr("Trovato a nascondino", "Found at hide and seek"), value: "\(g.hideFound)")
                     LabeledValue(title: tr("Record nascondino", "Hide-and-seek record"), value: "\(g.hideBest)")
+                    LabeledValue(title: tr("Record pesca", "Fishing record"), value: "\(g.fishingBest)")
+                    LabeledValue(title: tr("Record difesa", "Defence record"), value: "\(g.defenseBest)")
                 }
-                Text(tr("Trascina un insetto vicino al ragno per imboccarlo, oppure sulla ragnatela per farcelo restare. A nascondino il ragno spunta da un bordo dello schermo: cliccalo per trovarlo.",
-                        "Drag an insect next to the spider to feed it, or onto the web to leave it there. At hide and seek the spider peeks from a screen edge: click it to find it."))
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(tr("Trascina un insetto vicino al ragno per imboccarlo. Nascondino: il ragno spunta da un bordo, cliccalo. Pesca al filo: rotella per farlo salire e scendere, mouse per spostarlo. Difendi la tela: clicca le vespe prima che la strappino.",
+                        "Drag an insect next to the spider to feed it. Hide and seek: it peeks from an edge, click it. Thread fishing: scroll to raise and lower it, move the mouse to steer. Defend the web: click the wasps before they tear it."))
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
     }

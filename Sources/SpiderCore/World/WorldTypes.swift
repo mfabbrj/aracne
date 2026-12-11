@@ -74,12 +74,16 @@ public enum GameKind: String, Codable, Sendable {
     case lure   // a toy fly on a string follows the cursor; the spider pounces on it
     case rush   // a short shower of insects around the spider: catch as many as possible
     case hide   // hide and seek: the spider peeks from a screen edge, click it to find it
+    case fishing  // the spider dangles on a thread: scroll to raise/lower it, move the mouse to steer, catch passing insects
+    case defense  // insects fly at the web: wasps tear it (click them away), the others get stuck and are eaten
 
     public var localizedName: String {
         switch self {
         case .lure: return tr("Esca", "Lure")
         case .rush: return tr("Pioggia di insetti", "Insect rain")
         case .hide: return tr("Nascondino", "Hide and seek")
+        case .fishing: return tr("Pesca al filo", "Thread fishing")
+        case .defense: return tr("Difendi la tela", "Defend the web")
         }
     }
 }
@@ -102,6 +106,13 @@ public struct GameSession: Sendable, Equatable {
     var hideInward = Vec2(1, 0)
     var hideTime = 0.0
     var pause = 0.0
+    // Fishing and web defence.
+    var scriptedIds: [Int] = []
+    var fishDepth = 140.0
+    var fishAnchor: Vec2?
+    var targets: [Int: Vec2] = [:]
+    public internal(set) var shooed = 0
+    public internal(set) var waspHits = 0
 }
 
 /// Lifetime results of play sessions (stored in the save).
@@ -115,6 +126,10 @@ public struct GameStats: Codable, Equatable, Sendable {
     public var hideGames = 0
     public var hideFound = 0
     public var hideBest = 0
+    public var fishingGames = 0
+    public var fishingBest = 0
+    public var defenseGames = 0
+    public var defenseBest = 0
     public init() {}
 
     public init(from decoder: Decoder) throws {
@@ -123,6 +138,8 @@ public struct GameStats: Codable, Equatable, Sendable {
         handFed = i(.handFed); lureGames = i(.lureGames); lureCatches = i(.lureCatches); lureBest = i(.lureBest)
         rushGames = i(.rushGames); rushBest = i(.rushBest)
         hideGames = i(.hideGames); hideFound = i(.hideFound); hideBest = i(.hideBest)
+        fishingGames = i(.fishingGames); fishingBest = i(.fishingBest)
+        defenseGames = i(.defenseGames); defenseBest = i(.defenseBest)
     }
 }
 

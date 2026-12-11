@@ -38,6 +38,23 @@ public enum WebRenderer {
             }
         }
 
+        // Morning dew: bigger beads on some threads, with a glint.
+        if web.dew > 0.01 {
+            for (i, t) in web.threads.enumerated() where t.built && t.intact && i % 3 == 0 {
+                let a = web.nodes[t.a].p, b = web.nodes[t.b].p
+                let n = min(4, Int(a.distance(to: b) / 14))
+                guard n > 0 else { continue }
+                for k in 1...n {
+                    let p = a.lerp(to: b, (Double(k) + Double(i % 5) * 0.13) / Double(n + 1))
+                    let r = 0.9 + Double((i + k) % 3) * 0.45
+                    ctx.setFillColor(CGColor(red: 0.80, green: 0.90, blue: 1.0, alpha: 0.55 * web.dew * opacity))
+                    ctx.fillEllipse(in: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r))
+                    ctx.setFillColor(CGColor(gray: 1, alpha: 0.9 * web.dew * opacity))
+                    ctx.fillEllipse(in: CGRect(x: p.x - r * 0.45, y: p.y + r * 0.1, width: r * 0.5, height: r * 0.5))
+                }
+            }
+        }
+
         // Falling fragments.
         if !web.debris.isEmpty {
             for d in web.debris {

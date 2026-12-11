@@ -6,9 +6,15 @@ extension World {
     // MARK: Games
 
     public func startGame(_ kind: GameKind) {
+        if kind == .defense && !(web?.isComplete ?? false) { return }   // needs a finished web
         if game != nil { endGame() }
         if isFocusing { endFocus() }
-        let length = kind == .lure ? 60.0 : kind == .rush ? 45 : GameSession.hideRoundTime
+        let length: Double
+        switch kind {
+        case .lure, .fishing, .defense: length = 60
+        case .rush: length = 45
+        case .hide: length = GameSession.hideRoundTime
+        }
         var g = GameSession(kind: kind, duration: length, remaining: length)
         var stats = save.games
         switch kind {
@@ -24,10 +30,16 @@ extension World {
         case .hide:
             stats.hideGames += 1
             g.pause = 0.8
+        case .fishing:
+            stats.fishingGames += 1
+            setUpFishing(&g)
+        case .defense:
+            stats.defenseGames += 1
+            g.spawnTimer = 1
         }
         save.games = stats
         game = g
-        if [.sleeping, .resting, .grooming, .hanging].contains(state) { enter(.idle) }
+        if kind != .fishing && [.sleeping, .resting, .grooming, .hanging].contains(state) { enter(.idle) }
         boredom = 0
         emit(.gameStarted(kind))
     }
@@ -53,13 +65,24 @@ extension World {
             record = g.score > stats.hideBest
             stats.hideBest = max(stats.hideBest, g.score)
             if g.hidden, let spot = g.hideSpot { walkOutOfHiding(from: spot, inward: g.hideInward) }
+        case .fishing:
+            record = g.score > stats.fishingBest
+            stats.fishingBest = max(stats.fishingBest, g.score)
+            if state == .hanging { seqPhase = 2; seqTimer = 0 }        // climbs back up its thread
+        case .defense:
+            record = g.score > stats.defenseBest
+            stats.defenseBest = max(stats.defenseBest, g.score)
         }
+        // Game-driven insects that are still flying leave the screen.
+        insects.removeAll { g.scriptedIds.contains($0.id) && $0.phase == .scripted }
         save.games = stats
         if g.score > 0 {
             let detail: String
             switch g.kind {
             case .lure: detail = tr("Gioco dell'esca: \(g.score) prese", "Lure game: \(g.score) catches")
             case .rush: detail = tr("Pioggia di insetti: \(g.score) catture", "Insect rain: \(g.score) catches")
+            case .fishing: detail = tr("Pesca al filo: \(g.score) punti", "Thread fishing: \(g.score) points")
+            case .defense: detail = tr("Difendi la tela: \(g.score) punti, \(g.shooed) vespe scacciate", "Defend the web: \(g.score) points, \(g.shooed) wasps shooed")
             case .hide: detail = tr("Nascondino: trovato \(g.found) volte su \(GameSession.hideRounds), \(g.score) punti",
                                     "Hide and seek: found \(g.found) of \(GameSession.hideRounds) times, \(g.score) points")
             }
@@ -119,6 +142,11 @@ extension World {
             }
             game = g
             return
+        case .fishing:
+            updateFishing(&g, dt: dt)
+        case .defense:
+            if web == nil { game = g; endGame(); return }
+            updateDefense(&g, dt: dt)
         }
         game = g
         if g.remaining <= 0 { endGame() }
@@ -213,11 +241,11 @@ extension World {
         insects[idx].position = terrain.clamp(insects[idx].position + away)
     }
 
-    func gameScoredMeal() {
-        guard var g = game, g.kind == .rush else { return }
-        g.score += 1
+    func gameScoredMeal(_ species: InsectSpecies) {
+        guard var g = game, [.rush, .fishing, .defense].contains(g.kind) else { return }
+        g.score += g.kind == .fishing ? [1, 2, 3, 5, 8][species.rarity.rawValue] : 1
         game = g
-        emit(.gameScored(.rush, score: g.score))
+        emit(.gameScored(g.kind, score: g.score))
     }
 
     func registerAppearance(of ins: Insect) {

@@ -1,7 +1,7 @@
 import Foundation
 
 public enum Rarity: Int, Codable, Comparable, CaseIterable, Sendable {
-    case common = 0, uncommon, rare, veryRare
+    case common = 0, uncommon, rare, veryRare, event
 
     public static func < (a: Rarity, b: Rarity) -> Bool { a.rawValue < b.rawValue }
 
@@ -11,6 +11,7 @@ public enum Rarity: Int, Codable, Comparable, CaseIterable, Sendable {
         case .uncommon: return tr("Non comune", "Uncommon")
         case .rare: return tr("Raro", "Rare")
         case .veryRare: return tr("Rarissimo", "Very rare")
+        case .event: return tr("Evento speciale", "Special event")
         }
     }
 }
@@ -27,6 +28,7 @@ public enum FlightStyle: String, Codable, Sendable {
 public enum InsectSpecies: String, Codable, CaseIterable, Sendable, CodingKeyRepresentable {
     case gnat, mosquito, housefly, moth, hawkMoth, firefly
     case cranefly, ladybug, lacewing, mayfly, butterfly, wasp, dragonfly
+    case stagBeetle, peacockMoth      // event species: only at certain times
 
     struct Traits {
         var it: String, en: String, scientific: String
@@ -118,6 +120,18 @@ public enum InsectSpecies: String, Codable, CaseIterable, Sendable, CodingKeyRep
                           descEN: "Queen of the air: four wings, huge eyes and a hunter's flight. A legendary catch.",
                           rarity: .veryRare, flight: .dart, size: 26, speed: 180, wingHz: 30, nutrition: 0.5, xp: 60,
                           day: 0.1, night: 0, lifetime: 20...40, sticky: 0.2)
+        case .stagBeetle:
+            return Traits(it: "Cervo volante", en: "Stag beetle", scientific: "Lucanus cervus",
+                          descIT: "Il coleottero più grande d'Europa, con mandibole enormi a forma di corna. Vola goffo e rumoroso nelle sere d'inizio estate.",
+                          descEN: "Europe's largest beetle, with huge antler-like jaws. It flies clumsily and noisily on early-summer evenings.",
+                          rarity: .event, flight: .glide, size: 24, speed: 45, wingHz: 40, nutrition: 0.6, xp: 90,
+                          day: 0, night: 0, lifetime: 40...70, sticky: 0.3)
+        case .peacockMoth:
+            return Traits(it: "Pavonia maggiore", en: "Great peacock moth", scientific: "Saturnia pyri",
+                          descIT: "La falena più grande d'Europa, con un grande occhio su ogni ala. Si fa vedere solo nelle notti di luna piena.",
+                          descEN: "Europe's largest moth, with a big eyespot on each wing. It only shows up on full-moon nights.",
+                          rarity: .event, flight: .flutter, size: 28, speed: 50, wingHz: 7, nutrition: 0.55, xp: 90,
+                          day: 0, night: 0, lifetime: 50...90, sticky: 0.45)
         }
     }
 
@@ -137,6 +151,42 @@ public enum InsectSpecies: String, Codable, CaseIterable, Sendable, CodingKeyRep
     public var experience: Double { traits.xp }
     /// Relative spawn weight during the day / at night.
     public func spawnWeight(isNight: Bool) -> Double { isNight ? traits.night : traits.day }
+
+    /// Spawn weight at a given moment: day/night, season, and the windows of event species.
+    public func spawnWeight(at date: Date, hour: Double, isNight: Bool) -> Double {
+        let season = Season.of(date)
+        switch self {
+        case .stagBeetle:
+            let m = Calendar.current.component(.month, from: date)
+            return (m == 6 || m == 7) && hour >= 19 && hour < 23.5 ? 0.22 : 0
+        case .peacockMoth:
+            return isNight && season != .winter && Moon.isFull(date) ? 0.3 : 0
+        default:
+            return spawnWeight(isNight: isNight) * seasonalFactor(season)
+        }
+    }
+
+    func seasonalFactor(_ s: Season) -> Double {
+        let f: [InsectSpecies: [Double]] = [          // spring, summer, autumn, winter
+            .firefly: [0.6, 2.2, 0.1, 0], .butterfly: [1.3, 1.5, 0.5, 0.05], .mayfly: [2.0, 0.8, 0.2, 0],
+            .cranefly: [1.0, 1.0, 2.0, 0.3], .ladybug: [1.5, 1.0, 1.2, 0.3], .mosquito: [0.9, 1.8, 1.0, 0.3],
+            .wasp: [0.6, 1.5, 1.3, 0.05], .dragonfly: [0.8, 1.6, 0.6, 0], .moth: [1.0, 1.0, 1.4, 0.6],
+            .hawkMoth: [0.8, 1.4, 0.8, 0.1], .lacewing: [1.2, 1.2, 0.8, 0.4],
+        ]
+        guard let row = f[self] else { return 1 }
+        return row[[Season.spring, .summer, .autumn, .winter].firstIndex(of: s)!]
+    }
+
+    public var isEvent: Bool { rarity == .event }
+
+    /// When an event species can be met (shown in the bestiary before it is found).
+    public var appearanceHint: String? {
+        switch self {
+        case .stagBeetle: return tr("Appare solo a giugno e luglio, la sera tra le 19 e le 23.", "Only appears in June and July, in the evening between 7 and 11 pm.")
+        case .peacockMoth: return tr("Appare solo nelle notti di luna piena, tranne d'inverno.", "Only appears on full-moon nights, except in winter.")
+        default: return nil
+        }
+    }
     /// Seconds an insect stays before leaving.
     public var lifetime: ClosedRange<Double> { traits.lifetime }
     /// Probability per web crossing of getting stuck.

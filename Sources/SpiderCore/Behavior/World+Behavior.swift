@@ -187,6 +187,12 @@ extension World {
         if let g = game, g.kind == .hide, g.hidden, let spot = g.hideSpot, state != .held, state != .falling {
             return hidingCommand(g, spot: spot)
         }
+        if let g = game, g.kind == .fishing, state == .hanging, g.fishAnchor != nil {
+            var cmd = MotorCommand.stop
+            cmd.posture.airborne = 1
+            cmd.posture.frontRaise = 0.6                 // front legs out, ready to grab
+            return cmd
+        }
 
         switch state {
         case .idle:
