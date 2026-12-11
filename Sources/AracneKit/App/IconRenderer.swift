@@ -24,42 +24,77 @@ enum IconRenderer {
         guard let ctx = SceneRenderer.makeContext(width: pixels, height: pixels) else { return nil }
         let s = Double(pixels)
         // macOS icon grid: rounded square inset ~10%.
-        let inset = s * 0.1
+        let inset = (s * 0.098).rounded()
         let rect = CGRect(x: inset, y: inset, width: s - 2 * inset, height: s - 2 * inset)
         let path = CGPath(roundedRect: rect, cornerWidth: rect.width * 0.225, cornerHeight: rect.width * 0.225, transform: nil)
         ctx.saveGState()
-        ctx.setShadow(offset: CGSize(width: 0, height: -s * 0.012), blur: s * 0.03, color: CGColor(gray: 0, alpha: 0.35))
+        ctx.setShadow(offset: CGSize(width: 0, height: -s * 0.01), blur: s * 0.025, color: CGColor(gray: 0, alpha: 0.3))
         ctx.addPath(path)
-        ctx.setFillColor(CGColor(srgbRed: 0.13, green: 0.14, blue: 0.13, alpha: 1))
+        ctx.setFillColor(CGColor(srgbRed: 0.95, green: 0.88, blue: 0.74, alpha: 1))
         ctx.fillPath()
         ctx.restoreGState()
+
         ctx.saveGState()
         ctx.addPath(path)
         ctx.clip()
         let g = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
-                           colors: [CGColor(srgbRed: 0.30, green: 0.31, blue: 0.28, alpha: 1), CGColor(srgbRed: 0.09, green: 0.10, blue: 0.09, alpha: 1)] as CFArray,
+                           colors: [CGColor(srgbRed: 0.99, green: 0.94, blue: 0.82, alpha: 1),
+                                    CGColor(srgbRed: 0.93, green: 0.76, blue: 0.58, alpha: 1)] as CFArray,
                            locations: [0, 1])!
-        ctx.drawRadialGradient(g, startCenter: CGPoint(x: s * 0.42, y: s * 0.62), startRadius: 0,
-                               endCenter: CGPoint(x: s * 0.5, y: s * 0.5), endRadius: s * 0.62, options: [.drawsAfterEndLocation])
-        // A few web threads in the corner.
-        ctx.setStrokeColor(CGColor(gray: 1, alpha: 0.28))
-        ctx.setLineWidth(max(0.5, s * 0.004))
-        let hub = CGPoint(x: rect.maxX, y: rect.maxY)
-        for k in 0..<6 {
-            let a = Double.pi + Double(k) * (.pi / 2) / 5
-            ctx.move(to: hub)
-            ctx.addLine(to: CGPoint(x: hub.x + cos(a) * s * 0.55, y: hub.y + sin(a) * s * 0.55))
+        ctx.drawLinearGradient(g, start: CGPoint(x: 0, y: rect.maxY), end: CGPoint(x: 0, y: rect.minY), options: [])
+        // Artwork on a coarse grid, scaled up without smoothing.
+        let n = min(pixels, 92)
+        if let art = artwork(grid: n) {
+            ctx.interpolationQuality = .none
+            ctx.draw(art, in: rect)
         }
-        for r in stride(from: 0.12, through: 0.5, by: 0.08) {
-            ctx.addArc(center: hub, radius: s * r, startAngle: .pi, endAngle: .pi * 1.5, clockwise: false)
-            ctx.move(to: CGPoint(x: hub.x - s * (r + 0.08), y: hub.y))
+        ctx.restoreGState()
+        // Thin rim so the tile reads on light backgrounds too.
+        ctx.addPath(path)
+        ctx.setStrokeColor(CGColor(srgbRed: 0.45, green: 0.30, blue: 0.18, alpha: 0.35))
+        ctx.setLineWidth(max(0.5, s * 0.004))
+        ctx.strokePath()
+        return ctx.makeImage()
+    }
+
+    /// Web and spider drawn at `grid` × `grid` pixels, without antialiasing.
+    static func artwork(grid n: Int) -> CGImage? {
+        guard let ctx = SceneRenderer.makeContext(width: n, height: n) else { return nil }
+        ctx.setShouldAntialias(false)
+        ctx.setAllowsAntialiasing(false)
+        let s = Double(n)
+        // Orb web anchored in the top-right corner, with straight sticky segments between spokes.
+        let hub = CGPoint(x: s * 0.86, y: s * 0.86)
+        let spokes = (0..<7).map { Double.pi + Double($0) * (.pi / 2) / 6 - 0.12 }
+        ctx.setStrokeColor(CGColor(srgbRed: 0.55, green: 0.40, blue: 0.28, alpha: 0.4))
+        ctx.setLineWidth(1)
+        for a in spokes {
+            ctx.move(to: hub)
+            ctx.addLine(to: CGPoint(x: hub.x + cos(a) * s, y: hub.y + sin(a) * s))
+        }
+        for r in stride(from: 0.12, through: 0.6, by: 0.096) {
+            for (i, a) in spokes.enumerated() {
+                let p = CGPoint(x: hub.x + cos(a) * s * r, y: hub.y + sin(a) * s * r)
+                if i == 0 { ctx.move(to: p) } else { ctx.addLine(to: p) }
+            }
         }
         ctx.strokePath()
-        // The spider itself.
-        let pose = SceneRenderer.standingPose(seed: 42, moltCount: 4, scale: s / 125, heading: .pi / 2 + 0.35)
-        ctx.translateBy(x: s * 0.5, y: s * 0.47)
+        // Dragline from the web down to the spider.
+        let body = CGPoint(x: (s * 0.47).rounded(), y: (s * 0.40).rounded())
+        ctx.setStrokeColor(CGColor(gray: 1, alpha: 0.9))
+        ctx.move(to: CGPoint(x: body.x + 1, y: s))
+        ctx.addLine(to: CGPoint(x: body.x + 1, y: body.y))
+        ctx.strokePath()
+
+        var look = SpiderLook()
+        look.paletteIndex = 0
+        look.eyeSize = .medium
+        look.pixelSize = 1
+        look.legLength = 1.0
+        var pose = SceneRenderer.standingPose(seed: 42, moltCount: 2, scale: s / 150, heading: .pi / 2, style: .pixel, look: look)
+        pose.lookAmount = 0
+        ctx.translateBy(x: body.x, y: body.y)
         SpiderRenderer.draw(pose, in: ctx, shadow: true)
-        ctx.restoreGState()
         return ctx.makeImage()
     }
 }

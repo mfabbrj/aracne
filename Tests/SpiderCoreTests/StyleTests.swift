@@ -140,3 +140,35 @@ struct StyleTests {
         }
     }
 }
+
+extension StyleTests {
+    /// Showcase strips used in the README.
+    @Test func showcaseStrips() throws {
+        func strip(_ name: String, _ poses: [SpiderPose]) throws {
+            let cell = 300
+            let ctx = try #require(SceneRenderer.makeContext(width: cell * poses.count, height: cell))
+            ctx.setFillColor(CGColor(srgbRed: 0.97, green: 0.93, blue: 0.85, alpha: 1))
+            ctx.fill(CGRect(x: 0, y: 0, width: cell * poses.count, height: cell))
+            for (i, p) in poses.enumerated() {
+                ctx.saveGState()
+                ctx.translateBy(x: CGFloat(i * cell + cell / 2) - p.position.x, y: CGFloat(cell / 2 - 8) - p.position.y)
+                SpiderRenderer.draw(p, in: ctx, shadow: true)
+                ctx.restoreGState()
+            }
+            let img = try #require(ctx.makeImage())
+            RenderTests.writePNG(img, name)
+            #expect(img.width == cell * poses.count)
+        }
+        try strip("styles.png", [SpiderStyle.pixel, .cute, .realistic].map {
+            SceneRenderer.standingPose(seed: 0, moltCount: 3, scale: 2.0, style: $0)
+        })
+        let variants: [(Int, SpiderPattern, EyeSize, Bool)] = [(1, .spots, .small, false), (3, .stripes, .medium, false),
+                                                                (4, .heart, .large, true), (5, .chevrons, .medium, false),
+                                                                (8, .none, .small, false)]
+        try strip("looks.png", variants.map { v in
+            var look = SpiderLook()
+            look.paletteIndex = v.0; look.pattern = v.1; look.eyeSize = v.2; look.blush = v.3
+            return SceneRenderer.standingPose(seed: 0, moltCount: 2, scale: 2.0, style: .pixel, look: look)
+        })
+    }
+}

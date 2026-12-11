@@ -48,6 +48,17 @@ SIGN_IDENTITY="Developer ID Application: …" ./Scripts/make_dmg.sh
 
 Il DMG (UDZO, compresso) contiene `Aracne.app` e un collegamento ad `Applicazioni` per l'installazione con trascinamento. Viene verificato con `hdiutil verify`.
 
+## Release su GitHub
+
+Il workflow `.github/workflows/release.yml` parte a ogni push di un tag `v*`. Compila l'app Universal e il DMG su un runner macOS, prende le note dalla sezione del CHANGELOG che corrisponde a `VERSION` e pubblica la release con il DMG allegato.
+
+```bash
+# aggiorna Resources/version.env e CHANGELOG.md, poi:
+git tag v1.2.1 && git push origin v1.2.1
+```
+
+Il workflow si può avviare anche a mano dalla scheda Actions. Senza `SIGN_IDENTITY` l'app è firmata ad-hoc e non è notarizzata.
+
 ## Notarizzazione
 
 Una sola volta, per salvare le credenziali nel portachiavi:

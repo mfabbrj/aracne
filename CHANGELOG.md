@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.1] — 2026-12-11
+
+### Added
+- New pixel-art app icon: a brown spider hanging from its web on a warm cream tile, drawn by the same renderer used on the desktop.
+- Bilingual README (English and Italian) with images of the styles and the customization options.
+- GitHub Actions workflow that builds the Universal app and DMG and publishes a release when a `v*` tag is pushed.
+
+### Aggiunto
+- Nuova icona dell'app in pixel art: un ragno marrone appeso alla sua tela su una piastrella color crema, disegnato dallo stesso renderer del desktop.
+- README bilingue (inglese e italiano) con le immagini degli stili e delle opzioni di personalizzazione.
+- Workflow GitHub Actions che compila l'app Universal e il DMG e pubblica una release al push di un tag `v*`.
+
 ## [1.2.0] — 2026-12-11
 
 ### Aggiunto

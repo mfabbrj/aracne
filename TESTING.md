@@ -22,9 +22,9 @@ Framework: Swift Testing. Lo script aggiunge i percorsi del plugin di macro nece
 | Rendering | Ritratto opaco con angoli trasparenti; hit test aderente alla sagoma (gli spazi tra le zampe non catturano); tempo per frame; foto; tutti gli insetti e le sagome; esuvia distinta dal ragno vivo |
 | Desktop integration (AppKit) | Finestra overlay trasparente, senza bordi, non attivante, click-through, Spaces, livelli; riconfigurazione; una finestra per display; click-through dinamico sopra e fuori dal ragno; conversione delle coordinate Quartz/AppKit; icona template |
 
-| Stylised spider | Tavola pixel con tutte le palette × espressioni; tavola delle opzioni di personalizzazione; output pixel allineato alla griglia anche in posizioni frazionarie; hit test negli stili pixel e morbido; stile, aspetto ed espressione propagati dal mondo alla posa; lunghezza delle zampe applicata al rig; decodifica tollerante e limitata di `SpiderLook` |
+| Stylised spider | Tavola pixel con tutte le palette × espressioni; tavola delle opzioni di personalizzazione; output pixel allineato alla griglia anche in posizioni frazionarie; hit test negli stili pixel e morbido; stile, aspetto ed espressione propagati dal mondo alla posa; lunghezza delle zampe applicata al rig; decodifica tollerante e limitata di `SpiderLook`; immagini del README |
 
-**Risultato attuale: 67 test in 13 suite, tutti superati.**
+**Risultato attuale: 68 test in 13 suite, tutti superati.**
 
 ## Verifiche manuali eseguite sull'app
 

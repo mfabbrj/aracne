@@ -1,48 +1,148 @@
-# Aracne
+<p align="center">
+  <img src="docs/images/icon.png" width="160" alt="Aracne icon">
+</p>
 
-Un ragno virtuale che vive sul desktop del Mac. Cammina, osserva il cursore, tesse ragnatele vere, caccia insetti, cresce, fa la muta e sviluppa una personalità che deriva da ciò che vive con te.
+<h1 align="center">Aracne</h1>
 
-App nativa per macOS (Swift, AppKit, SwiftUI, Core Animation, Core Graphics). Nessun account, nessun server, nessuna telemetria.
+<p align="center">
+  <b>A tiny pixel-art spider that lives on your Mac desktop.</b><br>
+  <i>Un piccolo ragno in pixel art che vive sul desktop del tuo Mac.</i>
+</p>
 
-## Funzionalità
+<p align="center">
+  <a href="../../releases/latest">Download</a> ·
+  <a href="#english">English</a> ·
+  <a href="#italiano">Italiano</a>
+</p>
 
-- **Tre stili**: *Pixel* (predefinito), una pixel art nitida ancorata alla griglia del desktop; *Morbido*, lo stesso disegno con contorni lisci; *Realistico*. Gli occhi seguono il cursore e le prede, sbattono le palpebre e cambiano con l'umore.
-- **Personalizzazione**: nel Nido, sezione *Personalizza*, si scelgono palette, motivo dell'addome, grandezza degli occhi, lunghezza delle zampe, corporatura, contorno, guance e grandezza dei pixel, con anteprima dal vivo.
-- **Ragno procedurale credibile**: otto zampe articolate (coxa, femore, tibia, metatarso) con cinematica inversa a due ossa, andatura a tetrapodi alternati, ombre che rivelano l'arco delle zampe, peluria, pattern del folium, otto occhi, cheliceri e pedipalpi animati.
-- **Motore comportamentale**: macchina a stati con selezione a utilità e 19 stati (idle, cammina, esplora, osserva/insegue il cursore, caccia, attacco, mangia, riposa, dorme, tesse, si arrampica, appeso al filo, pulizia, spavento, fuga, muta, in mano, caduta). Le scelte dipendono da fame, energia, paura, noia, ora del giorno e personalità.
-- **Personalità emergente**: curiosità, aggressività, timidezza, attività, propensione alla caccia, interesse per il cursore e attività notturna vengono calcolate da contatori di eventi reali, non da valori casuali.
-- **Ragnatela dinamica**: fili di ancoraggio, cornice, raggi, collegamento al mozzo, spirale di cattura e filo di sicurezza, tessuti filo per filo. La tensione è simulata con Verlet; i fili si rompono trascinando il mouse e il ragno li ripara.
-- **Insetti**: moscerino, zanzara, mosca, falena, farfalla notturna e lucciola, ognuno con stile di volo, rarità e valore nutritivo propri. Compaiono solo durante il tempo attivo e possono restare impigliati nella tela.
-- **Crescita**: XP e livelli senza tetto massimo, mute con esoscheletro abbandonato sul desktop, ragno pallido e morbido subito dopo la muta.
-- **Integrazione con macOS**: una finestra overlay trasparente per ogni monitor, click-through dinamico (cattura il mouse solo sopra la sagoma del ragno), Spaces, Retina, si nasconde da solo con le app a schermo intero, reagisce alle finestre che compaiono vicino a lui.
-- **Nest**: dashboard, personalizzazione dell'aspetto, calendario delle presenze, profilo comportamentale, bestiario con sagome, album fotografico (automatico e manuale), collezione delle mute, nome personalizzato.
-- **Menu bar** per controllare tutto senza aprire finestre; **Impostazioni** in 9 categorie.
-- **Privacy**: legge solo la geometria delle finestre, mai titoli o contenuti. Nessuna cattura dello schermo, nessun keylogging. La modalità privacy spegne ogni percezione del desktop.
+<p align="center">
+  <img src="docs/images/styles.png" alt="Pixel, Smooth and Realistic styles">
+</p>
 
-## Requisiti
+---
 
-- macOS 14 Sonoma o successivo
-- Apple Silicon o Intel (Universal Binary)
+## English
 
-## Avvio rapido
+Aracne is a desktop companion for macOS. A small spider walks around your screen on eight jointed legs. It watches your cursor, spins real webs, hunts insects, grows, molts and develops a personality shaped by how you spend time together.
+
+It is a native app built with Swift, AppKit, SwiftUI and Core Graphics. There is no Electron, no account, no server and no telemetry.
+
+### Features
+
+- **Three styles**:
+  - *Pixel* (default) is crisp pixel art locked to the desktop's grid, so it never shimmers while moving.
+  - *Smooth* is the same design with clean vector outlines.
+  - *Realistic* adds hairs, a folium pattern and eight tiny eyes.
+- **Make it yours**: in the Nest, open *Customize* to change the palette, abdomen pattern, eye size, leg length, build, outline, blush and pixel size, all with a live preview.
+  <br><img src="docs/images/looks.png" alt="Customisation examples">
+- **Believable motion**:
+  - Each leg uses two-bone inverse kinematics.
+  - The spider walks with an alternating-tetrapod gait.
+  - It jumps, drops on a silk dragline and swings like a pendulum.
+- **Behaviour engine**: 19 states, including exploring, chasing the cursor, hunting, ambushing, eating, sleeping, weaving, grooming, fleeing and molting. Hunger, energy, fear, boredom and the time of day all affect what it does next.
+- **Emergent personality**: curiosity, boldness, shyness, activity, hunting drive, interest in the cursor and night activity come from what actually happened, not from dice rolls.
+- **Living webs**: the spider spins webs thread by thread, with Verlet physics. Drag the mouse through a web to break it, and the spider will repair it.
+- **Insects**: gnats, mosquitoes, flies, moths, hawk moths and fireflies. Each one flies differently, has its own rarity and can get stuck in the web.
+- **Growth**: XP and levels with no cap. When it molts, the spider leaves its old skin on the desktop.
+- **Nest window**: dashboard, customization, attendance calendar, personality profile, bestiary, photo album and molt collection.
+- **Menu bar** controls and **Settings** in nine categories.
+- **Good macOS citizen**:
+  - one transparent overlay per display, which only takes clicks on the spider itself;
+  - works with Spaces and Retina displays;
+  - hides when an app goes fullscreen;
+  - lowers its frame rate when idle.
+- **Private by design**:
+  - reads window positions and sizes only, never titles or contents;
+  - no screen capture and no keylogging;
+  - privacy mode turns off all desktop sensing;
+  - all data stays on your Mac.
+
+### Install
+
+1. Download `Aracne-<version>.dmg` from the [latest release](../../releases/latest).
+2. Open it and drag **Aracne** to **Applications**.
+3. The app is not notarized, so macOS blocks the first launch. Open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**. In Terminal you can instead run `xattr -dr com.apple.quarantine /Applications/Aracne.app`.
+
+Aracne lives in the menu bar and has no Dock icon. Look for the spider icon at the top of the screen.
+
+**Requirements**: macOS 14 Sonoma or later, on Apple Silicon or Intel (Universal binary).
+
+### Build from source
+
+To build, you only need the Xcode Command Line Tools.
 
 ```bash
-./Scripts/test.sh          # test
-./Scripts/build_app.sh     # dist/Aracne.app (Universal, firma ad-hoc)
-./Scripts/make_dmg.sh      # dist/Aracne-<versione>.dmg
+./Scripts/test.sh          # run the tests
+./Scripts/build_app.sh     # dist/Aracne.app (Universal, ad-hoc signed)
+./Scripts/make_dmg.sh      # dist/Aracne-<version>.dmg
 open dist/Aracne.app
 ```
 
-Per lo sviluppo: `swift build && .build/debug/Aracne`. Con `ARACNE_DATA_DIR=/tmp/aracne` i dati vanno in una cartella separata.
+For development, run `swift build && .build/debug/Aracne`. If you also set `ARACNE_DATA_DIR=/tmp/aracne`, the app keeps its data in a separate folder.
 
-## Documentazione
+When you push a `v*` tag, the GitHub Action builds the app and DMG and publishes a release. See [BUILD.md](BUILD.md).
 
-- [ARCHITECTURE.md](ARCHITECTURE.md): architettura, scelte tecniche, diagrammi, modello dati
-- [BUILD.md](BUILD.md): compilazione, firma, notarizzazione, distribuzione, disinstallazione
-- [TESTING.md](TESTING.md): strategia di test e risultati
-- [docs/API.md](docs/API.md): API interne dei moduli
+---
+
+## Italiano
+
+Aracne è un compagno da scrivania per macOS: un piccolo ragno che cammina sullo schermo con otto zampe articolate. Osserva il cursore, tesse ragnatele vere, caccia insetti, cresce, fa la muta e sviluppa una personalità che dipende da come passate il tempo insieme.
+
+È un'app nativa (Swift, AppKit, SwiftUI, Core Graphics). Niente Electron, niente account, niente server, niente telemetria.
+
+### Funzionalità
+
+- **Tre stili**:
+  - *Pixel* (predefinito) è una pixel art nitida ancorata alla griglia del desktop, quindi non sfarfalla mentre si muove.
+  - *Morbido* è lo stesso disegno con contorni lisci.
+  - *Realistico* ha peluria, folium e otto occhietti.
+- **Personalizzazione**: nel Nido, sezione *Personalizza*, scegli palette, motivo dell'addome, grandezza degli occhi, lunghezza delle zampe, corporatura, contorno, guance e grandezza dei pixel, con anteprima dal vivo.
+- **Movimento credibile**:
+  - ogni zampa usa la cinematica inversa a due ossa;
+  - il ragno cammina con un'andatura a tetrapodi alternati;
+  - salta, si cala sul filo di seta e oscilla come un pendolo.
+- **Motore comportamentale**: 19 stati, tra cui esplora, insegue il cursore, caccia, agguato, mangia, dorme, tesse, si pulisce, fugge e fa la muta. Le scelte dipendono da fame, energia, paura, noia e ora del giorno.
+- **Personalità emergente**: curiosità, audacia, timidezza, attività, propensione alla caccia, interesse per il cursore e attività notturna nascono da ciò che succede davvero, non dal caso.
+- **Ragnatele vive**: il ragno le tesse filo per filo, con fisica Verlet. Se ci passi sopra trascinando il mouse si rompono, e il ragno le ripara.
+- **Insetti**: moscerini, zanzare, mosche, falene, sfingi e lucciole. Ognuno vola in modo diverso, ha una sua rarità e può restare impigliato nella tela.
+- **Crescita**: XP e livelli senza tetto. Con la muta il ragno lascia sul desktop la vecchia pelle.
+- **Nido**: dashboard, personalizzazione, calendario delle presenze, profilo della personalità, bestiario, album fotografico e collezione delle mute.
+- **Menu bar** per i controlli e **Impostazioni** in nove categorie.
+- **Integrazione con macOS**:
+  - un overlay trasparente per ogni monitor, che cattura i clic solo sopra il ragno;
+  - funziona con Spaces e Retina;
+  - si nasconde quando un'app va a schermo intero;
+  - riduce il frame rate quando è fermo.
+- **Privacy**:
+  - legge solo posizione e dimensione delle finestre, mai titoli o contenuti;
+  - niente cattura dello schermo e niente keylogging;
+  - la modalità privacy spegne ogni percezione del desktop;
+  - tutti i dati restano sul Mac.
+
+### Installazione
+
+1. Scarica `Aracne-<versione>.dmg` dall'[ultima release](../../releases/latest).
+2. Aprilo e trascina **Aracne** in **Applicazioni**.
+3. L'app non è notarizzata, quindi macOS blocca il primo avvio. Aprila una volta, poi vai in **Impostazioni di Sistema → Privacy e sicurezza** e clicca **Apri comunque**. In alternativa, dal Terminale: `xattr -dr com.apple.quarantine /Applications/Aracne.app`.
+
+Aracne vive nella barra dei menu e non ha un'icona nel Dock: cerca l'icona del ragno in alto sullo schermo.
+
+**Requisiti**: macOS 14 Sonoma o successivo, Apple Silicon o Intel (Universal binary).
+
+### Compilare dai sorgenti
+
+Per compilare bastano i Command Line Tools di Xcode. I comandi sono quelli della sezione inglese, [Build from source](#build-from-source).
+
+---
+
+## Documentation · Documentazione
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): architecture, data model, rendering
+- [BUILD.md](BUILD.md): building, signing, notarization, releases
+- [TESTING.md](TESTING.md): test strategy and results
+- [docs/API.md](docs/API.md): internal module APIs
 - [CHANGELOG.md](CHANGELOG.md)
 
-## Licenza
+## License · Licenza
 
-Tutti i diritti riservati.
+All rights reserved. · Tutti i diritti riservati.
