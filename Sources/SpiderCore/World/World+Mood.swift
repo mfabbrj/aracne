@@ -13,7 +13,7 @@ extension World {
         switch k {
         case .angry, .scared: return 3
         case .love, .yum, .proud, .dizzy: return 2
-        case .annoyed, .alert: return 1
+        case .annoyed, .alert, .hungry: return 1
         case .curious, .sleepy: return 0
         }
     }

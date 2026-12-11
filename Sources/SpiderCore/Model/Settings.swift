@@ -125,6 +125,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var notifyLevelUp = true
     public var notifyMolt = true
     public var notifyNewSpecies = true
+    public var notifyHunger = true
 
     public init() {}
 
@@ -170,6 +171,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         notifyLevelUp = v(.notifyLevelUp, d.notifyLevelUp)
         notifyMolt = v(.notifyMolt, d.notifyMolt)
         notifyNewSpecies = v(.notifyNewSpecies, d.notifyNewSpecies)
+        notifyHunger = v(.notifyHunger, d.notifyHunger)
     }
 
     /// Effective desktop sensing switches after privacy mode is applied.

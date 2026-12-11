@@ -194,6 +194,7 @@ final class GameController {
         var p = Perception(cursor: cursor, userIdleSeconds: cachedIdle, date: Date(), hour: cachedHour)
         if settings.sensesWindows {
             p.windows = windowObserver.snapshot.windows
+            p.activeWindow = windowObserver.snapshot.front
             p.windowChanges = windowObserver.takeChanges()
         }
         let events = world.update(dt: dt, perception: p)
@@ -296,6 +297,15 @@ final class GameController {
                     notify(tr("Traguardo raggiunto: ", "Achievement: ") + a.title, body)
                 }
                 important = true
+            case .hungerChanged(let level):
+                if level == 2 && settings.notifyHunger {
+                    notify(tr("\(name) ha fame", "\(name) is hungry"),
+                           tr("Non mangia da un po' ed è diventato lento. Trascina un insetto vicino a lui o usa «Libera un insetto».",
+                              "It hasn't eaten for a while and has slowed down. Drag an insect next to it or use “Release an insect”."))
+                }
+                important = true
+            case .userReturned:
+                env.sound.play(.chime, gain: 0.2)
             case .focusChanged:
                 env.sound.enabled = settings.soundEnabled && !world.isFocusing
                 important = true

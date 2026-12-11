@@ -18,14 +18,16 @@ public enum WindowChange: Sendable, Equatable {
 public struct Perception: Sendable {
     public var cursor: Vec2?
     public var windows: [Rect] = []
+    /// Frontmost application window (the one being worked in), if known.
+    public var activeWindow: Rect?
     public var windowChanges: [WindowChange] = []
     public var userIdleSeconds: Double = 0
     public var date: Date = Date()
     public var hour: Double = 12
 
-    public init(cursor: Vec2? = nil, windows: [Rect] = [], windowChanges: [WindowChange] = [],
+    public init(cursor: Vec2? = nil, windows: [Rect] = [], activeWindow: Rect? = nil, windowChanges: [WindowChange] = [],
                 userIdleSeconds: Double = 0, date: Date = Date(), hour: Double = 12) {
-        self.cursor = cursor; self.windows = windows; self.windowChanges = windowChanges
+        self.cursor = cursor; self.windows = windows; self.activeWindow = activeWindow; self.windowChanges = windowChanges
         self.userIdleSeconds = userIdleSeconds; self.date = date; self.hour = hour
     }
 
@@ -63,6 +65,8 @@ public enum WorldEvent: Sendable, Equatable {
     case gameScored(GameKind, score: Int)
     case gameEnded(GameKind, score: Int, record: Bool)
     case achievementUnlocked(String)
+    case hungerChanged(Int)          // 0 fed, 1 hungry, 2 starving
+    case userReturned
     case focusChanged(Bool)
 }
 
@@ -129,7 +133,7 @@ public enum SpiderExpression: Sendable, Equatable {
 
 /// A short reaction shown above the spider.
 public enum EmoteKind: String, Sendable, Equatable, CaseIterable {
-    case love, annoyed, angry, scared, alert, curious, sleepy, yum, proud, dizzy
+    case love, annoyed, angry, scared, alert, curious, sleepy, yum, proud, dizzy, hungry
 }
 
 extension EmoteKind {
@@ -141,6 +145,7 @@ extension EmoteKind {
         case .scared: return tr("Spaventato", "Scared")
         case .alert: return tr("Ha visto una preda", "Spotted prey")
         case .curious: return tr("Incuriosito", "Curious")
+        case .hungry: return tr("Ha fame", "Hungry")
         case .sleepy: return tr("Dorme", "Asleep")
         case .yum: return tr("Soddisfatto: ha mangiato", "Satisfied: just ate")
         case .proud: return tr("Orgoglioso", "Proud")

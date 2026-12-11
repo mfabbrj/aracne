@@ -45,6 +45,12 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         let sub = NSMenuItem(title: status, action: nil, keyEquivalent: "")
         sub.isEnabled = false
         menu.addItem(sub)
+        if w.hungerLevel > 0 && s.spiderVisible && !s.paused {
+            let feed = ClosureMenuItem(title: w.hungerLevel == 2 ? tr("Ha molta fame: libera un insetto vicino a lui", "Very hungry: release an insect next to it")
+                                                                 : tr("Ha fame: libera un insetto vicino a lui", "Hungry: release an insect next to it")) { [weak self] in self?.controller.releaseInsect() }
+            feed.image = NSImage(systemSymbolName: "fork.knife", accessibilityDescription: nil)
+            menu.addItem(feed)
+        }
         menu.addItem(.separator())
 
         menu.addItem(ClosureMenuItem(title: tr("Apri la Tana (stato, giochi, collezioni)…", "Open the Den (status, games, collections)…"), keyEquivalent: "n") { [weak self] in self?.openNest?() })

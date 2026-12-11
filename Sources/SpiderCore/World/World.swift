@@ -63,6 +63,12 @@ public final class World {
     var lastStrokeTime = -100.0
     var stillTime = 0.0
     var achievementTimer = 0.0
+    var lastHungerLevel = 0
+    var hungerEmoteTimer = 20.0
+    var dozedForAway = false
+    var greetPending = 0.0
+    var companionSpot: Vec2?
+    var companionTimer = 90.0
     var webCooldown = 0.0
     var secondsSinceGroom = 30.0
     var secondsSinceHang = 120.0
@@ -285,15 +291,17 @@ public final class World {
         updateGame(dt: dt)
         updateFocus()
         updateAchievements(dt: dt)
+        updateCare(dt: dt)
 
         reevalTimer -= dt
         if reevalTimer <= 0 {
             reevalTimer = config.reevaluateInterval
             considerSwitch()
         }
-        let command = runState(dt: dt)
+        var command = runState(dt: dt)
 
-        let speedMul = save.settings.movementSpeed
+        let speedMul = save.settings.movementSpeed * hungerSpeedFactor
+        if hungerLevel == 2 { command.posture.crouch = max(command.posture.crouch, 0.3) }   // droopy when starving
         body.scale = damp(body.scale, targetScale, rate: 0.05, dt: dt)
         if body.update(dt: dt, command: command, terrain: terrain, speedMultiplier: speedMul) {
             emit(.landedJump)

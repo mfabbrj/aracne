@@ -41,6 +41,10 @@ struct DashboardView: View {
                 }
             }
 
+            if World.hungerLevel(s.hunger) > 0 {
+                HungerBanner(starving: World.hungerLevel(s.hunger) == 2) { model.controller.releaseInsect() }
+            }
+
             HStack(alignment: .top, spacing: 12) {
                 MoodCard(model: model)
                 Card {
@@ -278,5 +282,28 @@ struct Stat: View {
                 Text(value).font(.title3.weight(.semibold)).monospacedDigit()
             }
         }
+    }
+}
+
+/// Shown while the spider is hungry: what it means and how to feed it.
+struct HungerBanner: View {
+    let starving: Bool
+    let feed: () -> Void
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "fork.knife.circle.fill").font(.system(size: 28)).foregroundStyle(.orange)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(starving ? tr("Ha molta fame", "It is very hungry") : tr("Ha fame", "It is hungry")).font(.headline)
+                Text(starving ? tr("Non mangia da molto: è lento e giù di morale. Dagli da mangiare: trascina un insetto vicino a lui, oppure liberane uno.",
+                                   "It hasn't eaten for a long time: it is slow and low-spirited. Feed it: drag an insect next to it, or release one.")
+                              : tr("Caccerà da solo, ma puoi aiutarlo: trascina un insetto vicino a lui, oppure liberane uno.",
+                                   "It will hunt on its own, but you can help: drag an insect next to it, or release one."))
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button(tr("Libera un insetto", "Release an insect"), action: feed)
+        }
+        .padding(14)
+        .background(Color.orange.opacity(starving ? 0.18 : 0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }

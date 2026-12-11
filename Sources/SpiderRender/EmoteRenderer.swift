@@ -74,6 +74,23 @@ public enum EmoteRenderer {
             star(ctx, Vec2(0, t * 3), 10, RGBA(1.0, 0.82, 0.25))
             star(ctx, Vec2(-11, -3 + t * 4), 4, RGBA(1.0, 0.92, 0.55))
             star(ctx, Vec2(11, 2 + t * 4), 4, RGBA(1.0, 0.92, 0.55))
+        case .hungry:
+            // Thought bubble with a little fly in it.
+            let bob = sin(t * 3) * 1.2
+            blob(ctx, Vec2(-9, -9 + bob * 0.3), 1.8, RGBA(1, 1, 1))
+            blob(ctx, Vec2(-5, -4 + bob * 0.5), 2.8, RGBA(1, 1, 1))
+            blob(ctx, Vec2(3, 5 + bob), 10, RGBA(1, 1, 1))
+            let f = Vec2(3, 4 + bob)
+            let flap = 0.65 + 0.35 * sin(t * 30)
+            // Wings, body and head of a fly, big enough to read at emote size.
+            let wing = RGBA(0.62, 0.82, 1.0)
+            for side in [-1.0, 1.0] {
+                let wr = CGRect(x: f.x + (side < 0 ? -6.5 : 0.5), y: f.y + 0.5, width: 6, height: 5 * flap)
+                outlined(ctx, CGPath(ellipseIn: wr, transform: nil), wing, width: 1.2)
+            }
+            ctx.setFillColor(ink.cg)
+            ctx.fillEllipse(in: CGRect(x: f.x - 4.5, y: f.y - 3.2, width: 8, height: 5))
+            ctx.fillEllipse(in: CGRect(x: f.x + 2.6, y: f.y - 2.6, width: 3.8, height: 3.8))
         case .dizzy:
             for i in 0..<3 {
                 let a = t * 5 + Double(i) * 2 * .pi / 3

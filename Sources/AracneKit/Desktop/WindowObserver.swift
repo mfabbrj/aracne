@@ -8,6 +8,8 @@ import SpiderCore
 final class WindowObserver {
     struct Snapshot {
         var windows: [Rect] = []
+        /// Topmost normal window (the window server lists windows front to back).
+        var front: Rect?
         /// Displays (by frame, AppKit coords) covered by a window of another app that fills
         /// the whole display: fullscreen apps, presentations, games, fullscreen video.
         var fullscreenDisplays: [CGRect] = []
@@ -71,6 +73,7 @@ final class WindowObserver {
 
         var current: [CGWindowID: CGRect] = [:]
         var fullscreen: [CGRect] = []
+        var front: CGRect?
         for info in list {
             guard let layer = info[kCGWindowLayer as String] as? Int, layer == 0,
                   let pid = info[kCGWindowOwnerPID as String] as? pid_t, pid != ownPID,
@@ -81,6 +84,7 @@ final class WindowObserver {
             guard alpha > 0.05, qr.width > 60, qr.height > 60 else { continue }
             let r = CGRect(x: qr.minX, y: primaryH - qr.maxY, width: qr.width, height: qr.height)
             current[num] = r
+            if front == nil { front = r }
             for s in screens where abs(r.minX - s.minX) < 1 && abs(r.minY - s.minY) < 1 && abs(r.width - s.width) < 1 && abs(r.height - s.height) < 1 {
                 fullscreen.append(s)
             }
@@ -100,7 +104,7 @@ final class WindowObserver {
             changes.append(.closed(ScreenGeometry.rect(r)))
         }
 
-        let snap = Snapshot(windows: current.values.map(ScreenGeometry.rect), fullscreenDisplays: fullscreen)
+        let snap = Snapshot(windows: current.values.map(ScreenGeometry.rect), front: front.map(ScreenGeometry.rect), fullscreenDisplays: fullscreen)
         lock.lock()
         previous = current
         pendingChanges.append(contentsOf: changes)

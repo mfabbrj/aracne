@@ -99,6 +99,7 @@ extension World {
         let prev = state
         if prev != next { lastExit[prev] = simTime }
         exit(prev, to: next)
+        if next != .resting { companionSpot = nil }
         state = next
         stateTime = 0
         seqPhase = 0
@@ -125,7 +126,8 @@ extension World {
             targetInsect = pickPrey()
             if targetInsect != nil { save.stats.huntsStarted += 1 }
         case .resting, .sleeping:
-            if let w = web, w.isComplete, w.hub.distance(to: body.position) < 900 { target = w.hub }
+            if next == .resting, let c = companionSpot { target = c }
+            else if let w = web, w.isComplete, w.hub.distance(to: body.position) < 900 { target = w.hub }
             else { target = quietSpot() }
             seqDuration = next == .sleeping ? rng.range(90, 300) : rng.range(25, 90)
         case .buildingWeb:
@@ -286,10 +288,11 @@ extension World {
             if let w = web, w.hub.distance(to: body.position) < 15 * body.scale {
                 cmd.faceTarget = body.position + Vec2(0, -50)   // head down at the hub
             }
+            if companionSpot != nil { cmd.faceTarget = body.position + Vec2(0, -50) }   // looking down at the window
             cmd.posture.tuck = state == .sleeping ? 0.6 : 0.25
             cmd.posture.crouch = state == .sleeping ? 0.4 : 0.15
             let rested = save.spider.energy > 0.97
-            if state == .resting && (rested || seqTimer > seqDuration) { finish() }
+            if state == .resting && ((rested && companionSpot == nil) || seqTimer > seqDuration) { finish() }
             if state == .sleeping && rested && seqTimer > seqDuration { finish() }
             return cmd
 

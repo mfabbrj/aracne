@@ -300,6 +300,7 @@ struct SettingsView: View {
                 Toggle(tr("Nuovo livello", "New level"), isOn: model.binding(\.notifyLevelUp)).disabled(!model.settings.notificationsEnabled)
                 Toggle(tr("Muta completata", "Molt completed"), isOn: model.binding(\.notifyMolt)).disabled(!model.settings.notificationsEnabled)
                 Toggle(tr("Nuova specie catturata", "New species caught"), isOn: model.binding(\.notifyNewSpecies)).disabled(!model.settings.notificationsEnabled)
+                Toggle(tr("Ha molta fame", "Very hungry"), isOn: model.binding(\.notifyHunger)).disabled(!model.settings.notificationsEnabled)
             }
         }
     }

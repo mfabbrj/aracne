@@ -108,6 +108,10 @@ Ogni zampa ha un'anatomia nel sistema del corpo (anca, posizione di riposo del p
 - Monitor: `ScreenGeometry.currentTerrain(settings)` filtra i display. `World.setTerrain` non elimina nulla: `transfer` sposta ogni oggetto sul primo display rimasto mantenendo la distanza dall'angolo più vicino; la ragnatela viene ricostruita dal blueprint traslato, con lo stesso avanzamento.
 - Lingua: `tr(it, en)` sceglie la stringa secondo `L10n`, impostato da `AppSettings.language` (Sistema/Italiano/English).
 
+## Fame e compagnia
+
+`World+Care`: `hungerLevel` (0/1/2) emette `hungerChanged`, mostra l'emozione `.hungry` a intervalli e riduce la velocità (`hungerSpeedFactor`), con postura abbattuta a livello 2. `updateCompany` usa `userIdleSeconds` (appisolarsi dopo 5 minuti, `userReturned` e saluto al ritorno) e `Perception.activeWindow`, la prima finestra normale nell'ordine del window server: imposta `companionSpot` sul bordo superiore ed entra in `.resting`, che lo usa come destinazione.
+
 ## Nascondino, traguardi, concentrazione
 
 - Nascondino (`GameKind.hide`, in `World+Play`): `hide` teletrasporta il ragno su un bordo, rivolto verso l'interno, così il corpo resta in gran parte fuori dallo schermo; `runState` restituisce `hidingCommand` finché è nascosto. `poke` e `beginDrag` passano prima da `hideSeekFound`. L'HUD resta nascosto mentre il ragno è nascosto.

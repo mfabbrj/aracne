@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.5.0] — 2026-12-11
+
+### Added
+- Visible hunger: a hungry spider shows a thought bubble with a fly; when very hungry it slows down and droops. The Den shows a banner with a "Release an insect" button, the menu bar offers the same, and an optional notification arrives when it is very hungry (Settings → Notifications).
+- Company while you work: now and then the spider goes to sit on the top edge of the window you are using, looking down at it. When you are away for 5 minutes it dozes off; when you come back it wakes up, shows a heart and comes towards the cursor. Only window positions and idle time are used.
+
+### Aggiunto
+- Fame visibile: quando ha fame il ragno mostra una nuvoletta con una mosca; quando ha molta fame rallenta e si abbatte. La Tana mostra un avviso con il pulsante «Libera un insetto», la barra dei menu offre lo stesso, e una notifica facoltativa avvisa quando ha molta fame (Impostazioni → Notifiche).
+- Compagnia mentre lavori: ogni tanto il ragno va a sedersi sul bordo superiore della finestra che stai usando, guardandola. Quando sei via da 5 minuti si appisola; quando torni si sveglia, mostra un cuore e viene verso il cursore. Usa solo la posizione delle finestre e il tempo di inattività.
+
 ## [1.4.0] — 2026-12-11
 
 ### Added
