@@ -38,7 +38,7 @@ struct StabilityTests {
                 #expect(TestSupport.isFinite(w.body.position))
                 #expect(TestSupport.terrain.bounds.insetBy(-2).contains(w.body.position) || !w.body.isGrounded)
                 #expect(w.body.rig.poses.allSatisfy { TestSupport.isFinite($0.foot.p) && $0.knee.h.isFinite })
-                #expect(w.insects.count <= w.config.maxConcurrentInsects)
+                #expect(w.insects.filter { !$0.stored && !$0.species.isFriend }.count <= w.config.maxConcurrentInsects)
                 #expect((0...1).contains(w.save.spider.hunger) && (0...1).contains(w.save.spider.energy))
                 if let web = w.web { #expect(web.nodes.allSatisfy { TestSupport.isFinite($0.p) }) }
             }

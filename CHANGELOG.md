@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.8.2] — 2026-12-11
+
+### Fixed
+- Insects stopped appearing once the spider had stored prey in its larder: wrapped insects took up the places on screen. Now only insects that are flying or crawling count.
+- A new spawn frequency now applies at once, instead of after the pending wait.
+- The Settings window reloads its values whenever it comes to the front, so changes made from the menu bar show up straight away.
+
+### Changed
+- Insects appear a little more often (on average one every 110 seconds at ×1, instead of 140), and winter is less quiet.
+
+### Corretto
+- Gli insetti smettevano di comparire quando il ragno aveva prede in dispensa: gli insetti impacchettati occupavano i posti sullo schermo. Ora contano solo gli insetti che volano o camminano.
+- Una nuova frequenza di comparsa vale subito, invece che dopo l'attesa in corso.
+- La finestra delle Impostazioni ricarica i valori ogni volta che torna in primo piano, così le modifiche fatte dalla barra dei menu si vedono subito.
+
+### Modificato
+- Gli insetti compaiono un po' più spesso (in media uno ogni 110 secondi a ×1, invece di 140), e l'inverno è meno vuoto.
+
 ## [1.8.1] — 2026-12-11
 
 ### Added

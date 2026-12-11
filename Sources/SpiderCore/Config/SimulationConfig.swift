@@ -27,7 +27,7 @@ public struct SimulationConfig: Sendable {
     public var offlineEnergyRestorePerHour: Double = 0.15
 
     // Insects.
-    public var insectBaseInterval: Double = 140   // mean seconds between spawns at frequency 1.0
+    public var insectBaseInterval: Double = 110   // mean seconds between spawns at frequency 1.0
     public var maxConcurrentInsects: Int = 4
 
     // Cursor perception.

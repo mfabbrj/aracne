@@ -5,6 +5,7 @@ import Foundation
 public struct InsectSpawner: Sendable {
     public var timeUntilNext: Double
     private var nextId = 1
+    private var lastFrequency: Double?
 
     public init(rng: inout SeededRandom, config: SimulationConfig) {
         timeUntilNext = InsectSpawner.sampleInterval(rng: &rng, mean: config.insectBaseInterval * 0.5)
@@ -37,10 +38,14 @@ public struct InsectSpawner: Sendable {
     mutating func update(dt: Double, frequency: Double, currentCount: Int, isNight: Bool, date: Date = Date(), hour: Double = 12,
                          terrain: Terrain, config: SimulationConfig, rng: inout SeededRandom) -> Insect? {
         guard frequency > 0 else { return nil }
+        // A new frequency takes effect at once instead of after the pending gap.
+        if let last = lastFrequency, abs(last - frequency) > 0.01 { timeUntilNext *= last / frequency }
+        lastFrequency = frequency
         timeUntilNext -= dt
         guard timeUntilNext <= 0 else { return nil }
+        // Full screen: try again shortly rather than waiting a whole gap.
+        guard currentCount < config.maxConcurrentInsects else { timeUntilNext = 8; return nil }
         timeUntilNext = InsectSpawner.sampleInterval(rng: &rng, mean: config.insectBaseInterval / frequency)
-        guard currentCount < config.maxConcurrentInsects else { return nil }
         let species = InsectSpawner.pickSpecies(isNight: isNight, date: date, hour: hour, rng: &rng)
         let entry = terrain.randomEdgePoint(using: &rng)
         let exit = terrain.randomEdgePoint(using: &rng)

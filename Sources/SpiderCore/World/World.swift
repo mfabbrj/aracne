@@ -546,7 +546,7 @@ public final class World {
     private func updateInsects(dt: Double, isNight: Bool) {
         if save.settings.insectsEnabled, !isFocusing,
            let ins = spawner.update(dt: dt, frequency: save.settings.insectFrequency * Season.of(perception.date).insectActivity,
-                                    currentCount: insects.count, isNight: isNight, date: perception.date, hour: perception.hour, terrain: terrain, config: config, rng: &rng) {
+                                    currentCount: insects.filter { !$0.stored && !$0.species.isFriend }.count, isNight: isNight, date: perception.date, hour: perception.hour, terrain: terrain, config: config, rng: &rng) {
             insects.append(ins)
             registerAppearance(of: ins)
         }

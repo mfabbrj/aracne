@@ -100,6 +100,7 @@ struct SettingsView: View {
         }
         .frame(width: 760, height: 500)
         .onAppear { model.reload() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in model.reload() }
     }
 
     @ViewBuilder private func content(_ p: Pane) -> some View {

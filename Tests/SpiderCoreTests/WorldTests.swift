@@ -219,6 +219,27 @@ struct InsectTests {
         #expect(capped == 0)
     }
 
+    @Test func storedPreyDoesNotBlockNewInsects() throws {
+        let w = HabitsAndShapesTests.webbed(hunger: 0.1) { $0.settings.insectsEnabled = true; $0.settings.insectFrequency = 3 }
+        for _ in 0..<SimulationConfig.standard.maxConcurrentInsects {
+            let id = HabitsAndShapesTests.stick(w, .gnat)
+            let i = try #require(w.insects.firstIndex { $0.id == id })
+            w.insects[i].stored = true
+        }
+        w.spawner.timeUntilNext = 0
+        TestSupport.run(w, seconds: 1)
+        #expect(w.insects.contains { !$0.stored })
+    }
+
+    @Test func raisingTheFrequencyShortensThePendingGap() {
+        var rng = SeededRandom(seed: 3)
+        var spawner = InsectSpawner(rng: &rng, config: .standard)
+        _ = spawner.update(dt: 0, frequency: 0.5, currentCount: 0, isNight: false, terrain: TestSupport.terrain, config: .standard, rng: &rng)
+        spawner.timeUntilNext = 300
+        _ = spawner.update(dt: 0, frequency: 2.5, currentCount: 0, isNight: false, terrain: TestSupport.terrain, config: .standard, rng: &rng)
+        #expect(spawner.timeUntilNext < 61)
+    }
+
     @Test func firefliesOnlyOnSummerNights() {
         var rng = SeededRandom(seed: 9)
         let july = DateComponents(calendar: .current, year: 2026, month: 7, day: 10, hour: 23).date!

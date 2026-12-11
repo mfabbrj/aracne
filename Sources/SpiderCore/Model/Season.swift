@@ -19,7 +19,7 @@ public enum Season: String, CaseIterable, Sendable {
         case .spring: return 1.0
         case .summer: return 1.25
         case .autumn: return 0.85
-        case .winter: return 0.6
+        case .winter: return 0.7
         }
     }
 
