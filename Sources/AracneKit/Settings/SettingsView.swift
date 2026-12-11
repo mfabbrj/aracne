@@ -29,20 +29,71 @@ struct SettingsView: View {
     private let _confirmErase = State<Bool>(initialValue: false)
     private var confirmErase: Bool { get { _confirmErase.wrappedValue } nonmutating set { _confirmErase.wrappedValue = newValue } }
 
-    var body: some View {
-        TabView {
-            general.tabItem { Label(tr("Generale", "General"), systemImage: "gearshape") }
-            appearance.tabItem { Label(tr("Aspetto", "Appearance"), systemImage: "paintpalette") }
-            behavior.tabItem { Label(tr("Comportamento", "Behaviour"), systemImage: "figure.walk") }
-            interaction.tabItem { Label(tr("Interazione", "Interaction"), systemImage: "cursorarrow.motionlines") }
-            animation.tabItem { Label(tr("Animazioni", "Animation"), systemImage: "wand.and.stars") }
-            audio.tabItem { Label("Audio", systemImage: "speaker.wave.2") }
-            privacy.tabItem { Label("Privacy", systemImage: "hand.raised") }
-            performance.tabItem { Label(tr("Prestazioni", "Performance"), systemImage: "bolt") }
-            notifications.tabItem { Label(tr("Notifiche", "Notifications"), systemImage: "bell") }
+    enum Pane: String, CaseIterable, Identifiable {
+        case general, appearance, behavior, interaction, animation, audio, privacy, performance, notifications
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .general: return tr("Generale", "General")
+            case .appearance: return tr("Aspetto", "Appearance")
+            case .behavior: return tr("Comportamento", "Behaviour")
+            case .interaction: return tr("Interazione", "Interaction")
+            case .animation: return tr("Animazioni", "Animation")
+            case .audio: return "Audio"
+            case .privacy: return "Privacy"
+            case .performance: return tr("Prestazioni", "Performance")
+            case .notifications: return tr("Notifiche", "Notifications")
+            }
         }
-        .frame(width: 600, height: 430)
+        var symbol: String {
+            switch self {
+            case .general: return "gearshape"
+            case .appearance: return "paintpalette"
+            case .behavior: return "figure.walk"
+            case .interaction: return "cursorarrow.motionlines"
+            case .animation: return "wand.and.stars"
+            case .audio: return "speaker.wave.2"
+            case .privacy: return "hand.raised"
+            case .performance: return "bolt"
+            case .notifications: return "bell"
+            }
+        }
+    }
+
+    private let _pane = State<Pane?>(initialValue: .general)
+
+    var body: some View {
+        HStack(spacing: 0) {
+            List(Pane.allCases, selection: _pane.projectedValue) { p in
+                Label(p.title, systemImage: p.symbol).tag(Optional(p))
+            }
+            .listStyle(.sidebar)
+            .frame(width: 190)
+            Divider()
+            VStack(alignment: .leading, spacing: 0) {
+                Text((_pane.wrappedValue ?? .general).title)
+                    .font(.title2.weight(.semibold))
+                    .padding(.horizontal, 20).padding(.top, 14)
+                content(_pane.wrappedValue ?? .general)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .frame(width: 760, height: 500)
         .onAppear { model.reload() }
+    }
+
+    @ViewBuilder private func content(_ p: Pane) -> some View {
+        switch p {
+        case .general: general
+        case .appearance: appearance
+        case .behavior: behavior
+        case .interaction: interaction
+        case .animation: animation
+        case .audio: audio
+        case .privacy: privacy
+        case .performance: performance
+        case .notifications: notifications
+        }
     }
 
     private func page<C: View>(@ViewBuilder _ c: () -> C) -> some View {

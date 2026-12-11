@@ -51,7 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         nestWC.onClose = { nm.deactivate() }
         nest = nestWC
 
-        let settingsWC = HostedWindowController(id: "Impostazioni", title: tr("Impostazioni", "Settings"), size: NSSize(width: 600, height: 430), resizable: false) { SettingsView(model: sm) }
+        let settingsWC = HostedWindowController(id: "Impostazioni", title: tr("Impostazioni", "Settings"), size: NSSize(width: 760, height: 500), resizable: false) { SettingsView(model: sm) }
         settingsWC.onShow = { sm.reload() }
         settingsWindow = settingsWC
 

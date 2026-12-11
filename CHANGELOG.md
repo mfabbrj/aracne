@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.2] — 2026-12-11
+
+### Fixed
+- Settings: the nine sections are now listed in a sidebar, so their names are no longer truncated; the window is larger.
+
+### Corretto
+- Impostazioni: le nove sezioni sono in una barra laterale, quindi i nomi non vengono più troncati; la finestra è più grande.
+
 ## [1.3.1] — 2026-12-11
 
 ### Fixed

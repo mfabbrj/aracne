@@ -32,6 +32,7 @@ final class HostedWindowController<Content: View>: NSObject, NSWindowDelegate {
             w.center()
             w.delegate = self
             w.setFrameAutosaveName("Aracne.\(id)")
+            w.setContentSize(size)
             window = w
         }
         window?.title = title()
