@@ -60,6 +60,7 @@ public final class World {
     public internal(set) var emote: Emote?
     var lastMealTime = -1000.0
     var petAccumulator = 0.0
+    var lastStrokeTime = -100.0
     var webCooldown = 0.0
     var secondsSinceGroom = 30.0
     var secondsSinceHang = 120.0
@@ -377,7 +378,14 @@ public final class World {
             if speed > 15 && speed < 520 { instant = 0.55 + min(turn * 2, 0.45) }
             if speed > 900 { instant = 0 }
             cursorPrey = damp(cursorPrey, instant, rate: 1.2, dt: dt)
+            // Rubbing the cursor over the body is petting (read from the cursor, not from window events).
+            let d = c.distance(to: prev)
+            if d > 0.5, d / dt < 1800, bodyContains(c, tolerance: 8) {
+                lastStrokeTime = simTime
+                pet(amount: min(d, 40))
+            }
         }
+        if simTime - lastStrokeTime > 2.5 { petAccumulator = 0 }
         cursorPrev = c
 
         guard save.settings.cursorInteractionEnabled else { return }
@@ -397,6 +405,8 @@ public final class World {
         let sens = save.settings.cursorSensitivity
         let radius = config.cursorThreatRadius * max(body.scale, 0.7) * (0.6 + sens)
         guard dist < radius, simTime - lastThreatTime > 2.5 else { return }
+        // A cursor already stroking the spider is not an incoming threat.
+        guard simTime - lastStrokeTime > 1.2, !bodyContains(c, tolerance: 10) else { return }
         let approach = cursorVel.dot(toSpider.normalized)
         var threshold = config.cursorThreatSpeed * (1.5 - sens)
         if state == .chasingCursor || state == .hunting { threshold *= 1 + personality.aggression }

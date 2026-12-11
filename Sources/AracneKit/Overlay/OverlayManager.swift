@@ -17,7 +17,6 @@ final class OverlayManager: OverlayInteractionDelegate {
     private var carrying = false
     private var dragging = false
     private var dragSamples: [(Vec2, TimeInterval)] = []
-    private var lastHover: (Vec2, TimeInterval)?
     private var globalDragMonitor: Any?
     private var localDragMonitor: Any?
     private var lastCutPoint: Vec2?
@@ -203,15 +202,7 @@ final class OverlayManager: OverlayInteractionDelegate {
     }
 
     func overlayMouseMoved(at p: Vec2) {
-        let now = ProcessInfo.processInfo.systemUptime
-        defer { lastHover = (p, now) }
-        guard let (last, t) = lastHover, now - t < 0.2 else { return }
-        let d = p.distance(to: last)
-        let speed = d / max(now - t, 1e-3)
-        // Slow strokes over the body count as petting.
-        if speed < 650 && world.bodyContains(p, tolerance: 6) {
-            world.pet(amount: d)
-        }
+        // Petting is detected by the world from the per-frame cursor position.
     }
 
     func overlayRightMouseDown(at p: Vec2, event: NSEvent, view: NSView) {

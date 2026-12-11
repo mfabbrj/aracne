@@ -101,6 +101,26 @@ struct PlayAndMoodTests {
         #expect(w.emote?.kind == .annoyed)
     }
 
+    @Test func rubbingTheCursorOverTheSpiderPetsIt() {
+        let w = TestSupport.world()
+        TestSupport.run(w, seconds: 0.5)
+        w.enter(.idle)
+        let before = w.save.stats.timesPetted
+        var t = 0.0
+        var startled = false
+        // Quick back-and-forth scrubbing over the body, ~3 strokes per second.
+        for i in 0..<120 {
+            t += 1.0 / 60
+            let c = w.body.position + Vec2(sin(t * 2 * .pi * 3) * 14 * w.body.scale, 0).rotated(by: w.body.heading)
+            _ = w.update(dt: 1.0 / 60, perception: Perception(cursor: c, hour: 14))
+            if [.startled, .escaping].contains(w.state) { startled = true }
+            _ = i
+        }
+        #expect(!startled)
+        #expect(w.save.stats.timesPetted > before)
+        #expect(w.emote?.kind == .love)
+    }
+
     @Test func disconnectingADisplayMovesEverythingInsteadOfDeletingIt() {
         let w = World(save: SaveData(), terrain: TestSupport.dualTerrain, seed: 5)
         // Web in the top-right corner of the second display.

@@ -65,10 +65,10 @@ extension World {
 
     /// Gentle stroking over the spider. `amount` is the stroke length in points.
     public func pet(amount: Double) {
-        guard [.idle, .resting, .grooming, .watchingCursor, .walking, .exploring, .sleeping].contains(state) else { return }
+        guard [.idle, .resting, .grooming, .watchingCursor, .walking, .exploring, .sleeping, .climbingWeb, .hanging].contains(state) else { return }
         petAccumulator += amount
-        if state == .walking || state == .exploring { enter(.idle) }
-        guard petAccumulator > 160 * max(body.scale, 0.7) else { return }
+        if [.walking, .exploring, .climbingWeb].contains(state) { enter(.idle) }
+        guard petAccumulator > 90 * max(body.scale, 0.7) else { return }
         petAccumulator = 0
         // Not every spider enjoys it: scared, angry or very shy spiders push back.
         guard pettingLiking > 0.3 else {

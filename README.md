@@ -41,7 +41,7 @@ It is a native app built with Swift, AppKit, SwiftUI and Core Graphics. There is
   - It jumps, drops on a silk dragline and swings like a pendulum.
 - **Behaviour engine**: 19 states, including exploring, chasing the cursor, hunting, ambushing, eating, sleeping, weaving, grooming, fleeing and molting. Hunger, energy, fear, boredom and the time of day all affect what it does next.
 - **Emergent personality**: curiosity, boldness, shyness, activity, hunting drive, interest in the cursor and night activity come from what actually happened, not from dice rolls.
-- **Visible emotions**: hearts when it enjoys your cuddles, an anger mark and a frown when you wreck its web, a sweat drop when scared, "!" when it spots prey, Zzz when asleep. Anger builds up and cools down, and not every spider likes being stroked.
+- **Visible emotions**: hearts when it enjoys your cuddles (rub the cursor over it, no click), an anger mark and a frown when you wreck its web, a sweat drop when scared, "!" when it spots prey, Zzz when asleep. Anger builds up and cools down, and not every spider likes being stroked.
   <br><img src="docs/images/emotions.png" alt="Emotions">
 - **Play with it**:
   - grab an insect with the mouse and drop it next to the spider to feed it, or on the web to leave it there;
@@ -111,7 +111,7 @@ Aracne è un compagno da scrivania per macOS: un piccolo ragno che cammina sullo
   - salta, si cala sul filo di seta e oscilla come un pendolo.
 - **Motore comportamentale**: 19 stati, tra cui esplora, insegue il cursore, caccia, agguato, mangia, dorme, tesse, si pulisce, fugge e fa la muta. Le scelte dipendono da fame, energia, paura, noia e ora del giorno.
 - **Personalità emergente**: curiosità, audacia, timidezza, attività, propensione alla caccia, interesse per il cursore e attività notturna nascono da ciò che succede davvero, non dal caso.
-- **Emozioni visibili**: cuori quando gradisce le coccole, segno di rabbia e sopracciglia aggrottate se gli rovini la tela, goccia di sudore quando si spaventa, "!" quando vede una preda, Zzz quando dorme. La rabbia sale e sbollisce, e non tutti i ragni amano le carezze.
+- **Emozioni visibili**: cuori quando gradisce le coccole (strofina il cursore sopra di lui, senza cliccare), segno di rabbia e sopracciglia aggrottate se gli rovini la tela, goccia di sudore quando si spaventa, "!" quando vede una preda, Zzz quando dorme. La rabbia sale e sbollisce, e non tutti i ragni amano le carezze.
 - **Gioca con lui**:
   - prendi un insetto con il mouse e lascialo vicino al ragno per imboccarlo, oppure sulla tela per lasciarcelo;
   - *Esca*: una mosca finta appesa a un filo segue il cursore e il ragno la bracca e ci salta sopra;

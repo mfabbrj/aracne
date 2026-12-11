@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.4] — 2026-12-11
+
+### Fixed
+- Petting works reliably: rub the cursor back and forth over the spider (no click needed). Strokes are read from the cursor position every frame instead of from window events, quick rubbing no longer startles the spider, fewer strokes are needed, and it can be petted while sitting on its web too.
+
+### Corretto
+- Le coccole funzionano davvero: strofina il cursore avanti e indietro sopra il ragno (senza cliccare). I passaggi vengono letti dalla posizione del cursore a ogni fotogramma invece che dagli eventi della finestra, lo strofinamento veloce non lo spaventa più, servono meno passaggi e lo si può coccolare anche quando è sulla tela.
+
 ## [1.3.3] — 2026-12-11
 
 ### Changed
