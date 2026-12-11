@@ -48,6 +48,32 @@ struct HabitsAndShapesTests {
         #expect(w.save.larder == nil)
     }
 
+    @Test func larderFollowsThePreyInTheWeb() throws {
+        let w = Self.webbed(hunger: 0.1)
+        let a = Self.stick(w, .gnat), b = Self.stick(w, .lacewing)
+        for id in [a, b] {
+            let i = try #require(w.insects.firstIndex { $0.id == id })
+            w.insects[i].stored = true
+        }
+        TestSupport.run(w, seconds: 0.1)
+        #expect(w.save.larder?.count == 2)
+        // Picked up and let go elsewhere: no longer in the larder.
+        w.beginCarry(insect: a, at: Vec2(900, 500))
+        w.releaseCarried(at: Vec2(900, 500), velocity: .zero)
+        TestSupport.run(w, seconds: 0.1)
+        #expect(w.save.larder == [.lacewing])
+        // Interrupted while going for larder prey: it stays in the web.
+        w.mutateSave { $0.spider.hunger = 0.45 }
+        w.targetInsect = b
+        w.enter(.attacking)
+        TestSupport.run(w, seconds: 0.3)
+        w.enter(.idle)
+        TestSupport.run(w, seconds: 0.1)
+        let prey = try #require(w.insects.first { $0.id == b })
+        #expect(prey.isStuck)
+        #expect(w.save.larder == [.lacewing])
+    }
+
     @Test func rareCatchLeavesATrophyThatGoesWithTheWeb() {
         let w = Self.webbed()
         w.body.teleport(to: w.web!.hub)

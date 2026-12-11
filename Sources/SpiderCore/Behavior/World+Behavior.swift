@@ -172,7 +172,11 @@ extension World {
             targetInsect = nil
         case .attacking where next != .eating:
             if let idx = insectIndex(targetInsect), insects[idx].phase == .grabbed || insects[idx].phase == .wrapped {
-                insects[idx].phase = .leaving   // dropped the prey
+                if insects[idx].stored, let node = wrapNode, web?.nodes.indices.contains(node) == true {
+                    insects[idx].phase = .stuck(node: node)   // larder prey stays in the web
+                } else {
+                    insects[idx].phase = .leaving   // dropped the prey
+                }
             }
             targetInsect = nil
         case .eating where next != .eating:

@@ -352,6 +352,7 @@ public final class World {
         updateScreens(dt: dt)
         updateDiary(dt: dt)
         updateLitter(dt: dt)
+        syncLarder()
         updateTrail(dt: dt)
         updateWebFeel()
         updateBond(dt: dt)
@@ -576,6 +577,7 @@ public final class World {
                 }
             } else if case .stuck = insects[i].phase {
                 insects[i].phase = .leaving   // web vanished
+                insects[i].stored = false
             }
 
             // Ignored insects (personality evidence).

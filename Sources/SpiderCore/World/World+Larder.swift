@@ -22,7 +22,15 @@ extension World {
     }
 
     /// Stored prey only counts as food once the spider is hungry again.
-    func wantsPrey(_ ins: Insect) -> Bool { !ins.stored || save.spider.hunger > 0.5 }
+    func wantsPrey(_ ins: Insect) -> Bool { !ins.stored || save.spider.hunger > World.larderHunger }
+
+    static let larderHunger = 0.4
+
+    /// The saved larder always matches the wrapped prey actually hanging in the web.
+    func syncLarder() {
+        let l = insects.filter(\.stored).map(\.species)
+        if l != (save.larder ?? []) { save.larder = l.isEmpty ? nil : l }
+    }
 
     func takeFromLarder(_ species: InsectSpecies) {
         guard var l = save.larder, let k = l.firstIndex(of: species) else { return }

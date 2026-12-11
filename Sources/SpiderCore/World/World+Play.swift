@@ -297,6 +297,7 @@ extension World {
             if state == .hunting || state == .attacking { finish() }
         }
         insects[idx].phase = .carried
+        insects[idx].stored = false
         insects[idx].velocity = .zero
         insects[idx].position = terrain.clamp(p)
         carriedInsect = id

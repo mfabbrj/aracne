@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.8.3] — 2026-12-11
+
+### Fixed
+- The larder saved on disk could list insects that were no longer in the web (picked up with the mouse, dropped when the spider was interrupted). It now always matches the wrapped prey actually hanging there, and prey the spider was going for stays in the web if it is interrupted.
+
+### Changed
+- The spider goes back to its larder a little sooner (from 40% hunger instead of 50%).
+
+### Corretto
+- La dispensa salvata poteva elencare insetti non più nella tela (presi col mouse, lasciati cadere quando il ragno veniva interrotto). Ora corrisponde sempre alle prede impacchettate davvero appese, e se il ragno viene interrotto mentre va a prenderne una, la preda resta nella tela.
+
+### Modificato
+- Il ragno torna alla dispensa un po' prima (dal 40% di fame invece che dal 50%).
+
 ## [1.8.2] — 2026-12-11
 
 ### Fixed
