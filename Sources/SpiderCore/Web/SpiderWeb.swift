@@ -50,7 +50,8 @@ public struct WebBlueprint: Codable, Equatable, Sendable {
     public var stepsCompleted: Int
     public var brokenThreads: [Int]
     public var createdAt: Date
-    /// 2 = anchors cast to the screen edges (1.3.0+); nil = older free-hanging web.
+    /// nil = pre-1.3.0 free-hanging web; 2 = orb with anchor lines to the screen edges;
+    /// 3 = corner web: anchors are [corner, end on edge 1, end on edge 2].
     public var layout: Int? = nil
 }
 
@@ -79,6 +80,11 @@ public final class SpiderWeb {
 
     public convenience init(hub: Vec2, radius: Double, terrain: Terrain, seed: UInt64, config: SimulationConfig = .standard) {
         var rng = SeededRandom(seed: seed)
+        if let corner = SpiderWeb.cornerFrame(hub: hub, radius: radius, terrain: terrain, rng: &rng) {
+            self.init(blueprint: WebBlueprint(seed: seed, hub: corner.hub, radius: radius, anchors: corner.frame,
+                                              stepsCompleted: 0, brokenThreads: [], createdAt: Date(), layout: 3), config: config)
+            return
+        }
         var anchors = SpiderWeb.edgeAnchors(hub: hub, radius: radius, terrain: terrain, rng: &rng)
         if anchors.count < 3 {
             // No screen edge within reach: fall back to free anchors around the hub.
@@ -91,6 +97,19 @@ public final class SpiderWeb {
         }
         self.init(blueprint: WebBlueprint(seed: seed, hub: hub, radius: radius, anchors: anchors,
                                           stepsCompleted: 0, brokenThreads: [], createdAt: Date(), layout: 2), config: config)
+    }
+
+    /// A hub close to two edges of its display gets a triangular web filling that corner.
+    static func cornerFrame(hub: Vec2, radius: Double, terrain: Terrain, rng: inout SeededRandom) -> (hub: Vec2, frame: [Vec2])? {
+        guard let r = terrain.region(containing: hub) else { return nil }
+        let left = hub.x - r.minX < r.maxX - hub.x, low = hub.y - r.minY < r.maxY - hub.y
+        let dx = left ? hub.x - r.minX : r.maxX - hub.x, dy = low ? hub.y - r.minY : r.maxY - hub.y
+        guard dx < radius * 2.2, dy < radius * 2.2 else { return nil }
+        let c = Vec2(left ? r.minX + 0.5 : r.maxX - 0.5, low ? r.minY + 0.5 : r.maxY - 0.5)
+        let ex = Vec2(left ? 1 : -1, 0), ey = Vec2(0, low ? 1 : -1)
+        let lx = radius * rng.range(2.6, 3.2), ly = radius * rng.range(2.6, 3.2)
+        let h = c + ex * (lx * rng.range(0.31, 0.36)) + ey * (ly * rng.range(0.31, 0.36))
+        return (h, [c, c + ex * lx, c + ey * ly])
     }
 
     /// Anchor points on the edges of the display that contains the hub: rays cast from the hub,
@@ -139,40 +158,81 @@ public final class SpiderWeb {
 
         hubNode = addNode(hub)
 
+        let isCorner = blueprint.layout == 3 && blueprint.anchors.count == 3
+        let radials = isCorner ? radialCount + 1 : radialCount
+
         // Radial ends (frame vertices), slightly irregular like a real web.
         let start = rng.range(0, 2 * .pi)
         var angles: [Double] = []
-        for i in 0..<radialCount {
-            angles.append(start + Double(i) * 2 * .pi / Double(radialCount) + rng.range(-0.12, 0.12))
+        for i in 0..<radials {
+            angles.append(start + Double(i) * 2 * .pi / Double(radials) + rng.range(-0.12, 0.12))
+        }
+        if isCorner {
+            // One radial into each sharp tip, so the silk fills the whole triangle.
+            for tip in [blueprint.anchors[1], blueprint.anchors[2]] {
+                let ta = (tip - hub).angle
+                if let i = angles.indices.min(by: { abs(wrapAngle(angles[$0] - ta)) < abs(wrapAngle(angles[$1] - ta)) }) { angles[i] = ta - 0.03 * (i % 2 == 0 ? 1 : -1) }
+            }
+            angles.sort { wrapAngle($0 - start) < wrapAngle($1 - start) }
         }
         var ends: [Int] = []
         var endRadius: [Double] = []
-        for a in angles {
-            let r = radius * rng.range(0.9, 1.08)
-            endRadius.append(r)
-            ends.append(addNode(hub + Vec2.fromAngle(a, length: r)))
+        // Corner web: radials end on the two screen edges (glued there) or on the free diagonal frame line.
+        var diagonal: [(t: Double, node: Int)] = []
+        if isCorner {
+            let c = blueprint.anchors[0], a = blueprint.anchors[1], b = blueprint.anchors[2]
+            for ang in angles {
+                let d = Vec2.fromAngle(ang, length: 1)
+                var best = (dist: Double.infinity, onDiagonal: false, t: 0.0)
+                let sides: [(Vec2, Vec2, Bool)] = [(c, a, false), (c, b, false), (a, b, true)]
+                for (p, q, diag) in sides {
+                    if let (dist, t) = SpiderWeb.ray(hub, d, hits: p, q), dist < best.dist { best = (dist, diag, t) }
+                }
+                let len = best.dist.isFinite ? best.dist - 0.5 : radius
+                endRadius.append(len)
+                let n = addNode(hub + d * len, pinned: !best.onDiagonal)
+                ends.append(n)
+                if best.onDiagonal { diagonal.append((best.t, n)) }
+            }
+        } else {
+            for a in angles {
+                let r = radius * rng.range(0.9, 1.08)
+                endRadius.append(r)
+                ends.append(addNode(hub + Vec2.fromAngle(a, length: r)))
+            }
         }
         radialEnds = ends
 
         // Ring nodes along each radial. The capture spiral climbs a little per radial.
         let innerF = 0.16, outerF = 0.93
-        var ringNodes = [[Int]](repeating: [], count: radialCount)
+        let rings = ringCount
+        var ringNodes = [[Int]](repeating: [], count: radials)
         for (ri, a) in angles.enumerated() {
-            for k in 0..<ringCount {
-                let f = innerF + (outerF - innerF) * (Double(k) + Double(ri) / Double(radialCount)) / Double(ringCount)
+            for k in 0..<rings {
+                let f = innerF + (outerF - innerF) * (Double(k) + Double(ri) / Double(radials)) / Double(rings)
                 ringNodes[ri].append(addNode(hub + Vec2.fromAngle(a, length: endRadius[ri] * min(f, 0.97))))
             }
         }
 
         // Anchors: pinned surface points, each tied to the nearest frame vertex.
         var anchorThreads: [(Int, Int)] = []
-        for ap in blueprint.anchors {
+        var steps: [BuildStep] = []
+        var safetyTarget: Int?
+        if isCorner {
+            // Bridge line along the diagonal, edge to edge, through the radial ends that rest on it.
+            let a = addNode(blueprint.anchors[1], pinned: true), b = addNode(blueprint.anchors[2], pinned: true)
+            let chain = [a] + diagonal.sorted { $0.t < $1.t }.map(\.node) + [b]
+            var ts: [Int] = []
+            for k in 0..<(chain.count - 1) { ts.append(addThread(chain[k], chain[k + 1], .frame)) }
+            steps.append(BuildStep(from: a, threads: ts, path: chain))
+            safetyTarget = addNode(blueprint.anchors[0], pinned: true)
+        }
+        for ap in (isCorner ? [] : blueprint.anchors) {
             let pinnedNode = addNode(ap, pinned: true)
             let nearest = ends.min { nodes[$0].home.distance(to: ap) < nodes[$1].home.distance(to: ap) }!
             anchorThreads.append((pinnedNode, nearest))
         }
 
-        var steps: [BuildStep] = []
         // 1. Anchor lines, laid from the surface to the frame.
         for (pn, fv) in anchorThreads {
             let t = addThread(pn, fv, .anchor)
@@ -181,13 +241,13 @@ public final class SpiderWeb {
         // 2. Frame polygon.
         let firstFrameVertex = anchorThreads.first?.1 ?? ends[0]
         let startIdx = ends.firstIndex(of: firstFrameVertex) ?? 0
-        for j in 0..<radialCount {
-            let i0 = ends[(startIdx + j) % radialCount], i1 = ends[(startIdx + j + 1) % radialCount]
+        for j in 0..<(isCorner ? 0 : radials) {
+            let i0 = ends[(startIdx + j) % radials], i1 = ends[(startIdx + j + 1) % radials]
             let t = addThread(i0, i1, .frame)
             steps.append(BuildStep(from: i0, threads: [t], path: [i0, i1]))
         }
         // 3. Radials, from the hub outward.
-        for ri in 0..<radialCount {
+        for ri in 0..<radials {
             var chain = [hubNode] + ringNodes[ri] + [ends[ri]]
             var ts: [Int] = []
             for k in 0..<(chain.count - 1) { ts.append(addThread(chain[k], chain[k + 1], .radial)) }
@@ -197,21 +257,21 @@ public final class SpiderWeb {
         // 4. Hub ring (connection threads) around the innermost ring.
         var hubThreads: [Int] = []
         var hubPath: [Int] = []
-        for ri in 0..<radialCount {
-            let a = ringNodes[ri][0], b = ringNodes[(ri + 1) % radialCount][0]
+        for ri in 0..<radials {
+            let a = ringNodes[ri][0], b = ringNodes[(ri + 1) % radials][0]
             hubThreads.append(addThread(a, b, .hub))
             hubPath.append(a)
         }
         hubPath.append(ringNodes[0][0])
         steps.append(BuildStep(from: hubPath[0], threads: hubThreads, path: hubPath))
         // 5. Capture spiral, outside-in, one turn per step.
-        for k in stride(from: ringCount - 1, through: 1, by: -1) {
+        for k in stride(from: rings - 1, through: 1, by: -1) {
             var ts: [Int] = []
             var path: [Int] = []
-            for ri in 0..<radialCount {
+            for ri in 0..<radials {
                 let a = ringNodes[ri][k]
                 // Wrap to the next radial; on the last radial connect to the next ring down (spiral).
-                let b = ri == radialCount - 1 ? ringNodes[0][max(k - 1, 0)] : ringNodes[ri + 1][k]
+                let b = ri == radials - 1 ? ringNodes[0][max(k - 1, 0)] : ringNodes[ri + 1][k]
                 ts.append(addThread(a, b, .spiral))
                 path.append(a)
             }
@@ -219,7 +279,10 @@ public final class SpiderWeb {
             steps.append(BuildStep(from: path[0], threads: ts, path: path))
         }
         // 6. Safety line from the hub to the highest anchor (retreat).
-        if let top = anchorThreads.max(by: { nodes[$0.0].home.y < nodes[$1.0].home.y }) {
+        if let c = safetyTarget {
+            let t = addThread(hubNode, c, .safety)
+            steps.append(BuildStep(from: hubNode, threads: [t], path: [hubNode, c]))
+        } else if let top = anchorThreads.max(by: { nodes[$0.0].home.y < nodes[$1.0].home.y }) {
             let t = addThread(hubNode, top.0, .safety)
             steps.append(BuildStep(from: hubNode, threads: [t], path: [hubNode, top.0]))
         }
@@ -230,6 +293,18 @@ public final class SpiderWeb {
         for s in 0..<done { for t in plan[s].threads { threads[t].built = true } }
         stepsCompleted = done
         for t in blueprint.brokenThreads where t < threads.count { threads[t].intact = false }
+    }
+
+    /// Distance along the ray origin+dir·s to segment p–q, and where on the segment it lands (0…1).
+    static func ray(_ o: Vec2, _ dir: Vec2, hits p: Vec2, _ q: Vec2) -> (Double, Double)? {
+        let e = q - p
+        let den = dir.x * e.y - dir.y * e.x
+        guard abs(den) > 1e-9 else { return nil }
+        let w = p - o
+        let s = (w.x * e.y - w.y * e.x) / den
+        let t = (w.x * dir.y - w.y * dir.x) / den
+        guard s > 1e-6, t >= -1e-6, t <= 1 + 1e-6 else { return nil }
+        return (s, t)
     }
 
     private func ri0Next(_ ringNodes: [[Int]], _ k: Int) -> Int { ringNodes[0][max(k - 1, 0)] }

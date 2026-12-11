@@ -47,7 +47,7 @@ It is a native app built with Swift, AppKit, SwiftUI and Core Graphics. There is
   - grab an insect with the mouse and drop it next to the spider to feed it, or on the web to leave it there;
   - *Lure*: a toy fly on a string follows your cursor and the spider stalks and pounces on it;
   - *Insect rain*: 45 seconds of insects around the spider: how many can it catch?
-- **Living webs**: the spider spins webs thread by thread in a corner or along an edge of the screen, every anchor line attached to the screen border. Verlet physics. Drag the mouse through a web to break it, and the spider will repair it.
+- **Living webs**: the spider spins webs thread by thread: in a corner it builds a triangular web that fills the corner, glued to both screen edges; along an edge, every anchor line is attached to the screen border. Verlet physics. Drag the mouse through a web to break it, and the spider will repair it.
 - **13 insects**: fruit flies, mosquitoes, houseflies, moths, hawk moths, fireflies, crane flies, ladybirds, lacewings, mayflies, cabbage whites, wasps and dragonflies. Each one flies differently, has its own rarity and can get stuck in the web.
   <br><img src="docs/images/insects-strip.png" alt="Insects">
 - **Growth**: XP and levels with no cap. When it molts, the spider leaves its old skin on the desktop.
@@ -116,7 +116,7 @@ Aracne è un compagno da scrivania per macOS: un piccolo ragno che cammina sullo
   - prendi un insetto con il mouse e lascialo vicino al ragno per imboccarlo, oppure sulla tela per lasciarcelo;
   - *Esca*: una mosca finta appesa a un filo segue il cursore e il ragno la bracca e ci salta sopra;
   - *Pioggia di insetti*: 45 secondi di insetti attorno al ragno, quanti ne cattura?
-- **Ragnatele vive**: il ragno le tesse filo per filo in un angolo o lungo un bordo dello schermo, con ogni filo di ancoraggio attaccato al bordo. Fisica Verlet. Se ci passi sopra trascinando il mouse si rompono, e il ragno le ripara.
+- **Ragnatele vive**: il ragno le tesse filo per filo: in un angolo costruisce una tela triangolare che riempie l'angolo, incollata a entrambi i bordi dello schermo; lungo un bordo, ogni filo di ancoraggio è attaccato al bordo. Fisica Verlet. Se ci passi sopra trascinando il mouse si rompono, e il ragno le ripara.
 - **13 insetti**: moscerini, zanzare, mosche, falene, sfingi, lucciole, tipule, coccinelle, crisope, efemere, cavolaie, vespe e libellule. Ognuno vola in modo diverso, ha una sua rarità e può restare impigliato nella tela.
 - **Crescita**: XP e livelli senza tetto. Con la muta il ragno lascia sul desktop la vecchia pelle.
 - **Tana**: dashboard con progressione del livello, umore e bisogni, giochi, personalizzazione, calendario delle presenze, profilo della personalità, bestiario, album fotografico e collezione delle mute.

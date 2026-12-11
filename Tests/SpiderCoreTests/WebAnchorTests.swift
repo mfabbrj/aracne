@@ -1,6 +1,8 @@
 import Foundation
 import Testing
 @testable import SpiderCore
+import SpiderRender
+import CoreGraphics
 
 @Suite("Web anchoring")
 struct WebAnchorTests {
@@ -47,6 +49,38 @@ struct WebAnchorTests {
     #expect(old.save.web == nil)
 
     save.web?.layout = 2
+    save.web?.hub = Vec2(140, 760)
+    #expect(World(save: save, terrain: terrain, seed: 1).web == nil)   // 1.3.x round web in a corner
+
+    save.web?.hub = Vec2(700, 450)
     let current = World(save: save, terrain: terrain, seed: 1)
     #expect(current.web != nil)
+}
+
+@Test func cornerWebFillsTheCorner() throws {
+    let t = TestSupport.terrain
+    let web = SpiderWeb(hub: Vec2(130, 745), radius: 80, terrain: t, seed: 5)
+    #expect(web.blueprint0.layout == 3)
+    while !web.isComplete { web.completeCurrentStep() }
+    for _ in 0..<120 { web.step(dt: 1.0 / 60, wind: .zero) }
+    // Radials glued to the two screen edges, so the silk reaches into the corner.
+    let pinned = web.nodes.filter(\.pinned).map(\.home)
+    #expect(pinned.filter { $0.x < 2 }.count >= 3)
+    #expect(pinned.filter { $0.y > 872 }.count >= 3)
+    #expect(web.nodes.allSatisfy { t.contains($0.p) || t.edgeDistance($0.p) < 2 || $0.pinned })
+
+    // Picture: two corners side by side.
+    let w = 460, h = 280
+    let ctx = try #require(CGContext(data: nil, width: w * 2, height: h * 2, bitsPerComponent: 8, bytesPerRow: 0,
+                                     space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+    ctx.scaleBy(x: 2, y: 2)
+    ctx.setFillColor(CGColor(red: 0.13, green: 0.13, blue: 0.15, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+    let small = Terrain(regions: [Rect(x: 0, y: 0, width: Double(w), height: Double(h))])
+    for (hub, seed) in [(Vec2(70, 210), UInt64(5)), (Vec2(390, 200), UInt64(8))] {
+        let wb = SpiderWeb(hub: hub, radius: 50, terrain: small, seed: seed)
+        while !wb.isComplete { wb.completeCurrentStep() }
+        for _ in 0..<120 { wb.step(dt: 1.0 / 60, wind: .zero) }
+        WebRenderer.draw(wb, opacity: 1, in: ctx)
+    }
+    RenderTests.writePNG(try #require(ctx.makeImage()), "corner-web.png")
 }

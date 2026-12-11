@@ -533,7 +533,9 @@ extension World {
         let nodeIdx = step.path[min(buildPathIndex, step.path.count - 1)]
         let goal = w.nodes[nodeIdx].p
         activeSilk = (w.nodes[step.path[buildPathIndex - 1]].p, spinnerets())
-        if body.position.distance(to: goal) < 4 * body.scale || stalled(dt) {
+        // Pass through intermediate nodes without braking; only the step's last node needs precision.
+        let passing = buildPathIndex < step.path.count - 1
+        if body.position.distance(to: goal) < (passing ? 9 : 4) * body.scale || stalled(dt) {
             w.layProgress(step: step, upTo: buildPathIndex)
             if buildPathIndex % 3 == 0 { emit(.silkLaid) }
             buildPathIndex += 1

@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.3.3] — 2026-12-11
+
+### Changed
+- Corner webs are now triangular and fill the corner: radials are glued to both screen edges, a free bridge line closes the diagonal and the capture spiral follows the triangle. A round web left in a corner by 1.3.x is replaced automatically.
+- The spider spins faster, passing through intermediate points of a thread without braking.
+
+### Modificato
+- Le ragnatele negli angoli ora sono triangolari e riempiono l'angolo: i raggi sono incollati a entrambi i bordi dello schermo, un filo libero chiude la diagonale e la spirale segue il triangolo. Una tela rotonda lasciata in un angolo dalla 1.3.x viene sostituita automaticamente.
+- Il ragno tesse più in fretta, senza frenare nei punti intermedi di un filo.
+
 ## [1.3.2] — 2026-12-11
 
 ### Fixed

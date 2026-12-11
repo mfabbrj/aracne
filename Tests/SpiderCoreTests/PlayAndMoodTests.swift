@@ -108,6 +108,7 @@ struct PlayAndMoodTests {
         let hub = Vec2(second.maxX - 120, second.maxY - 120)
         let web = SpiderWeb(hub: hub, radius: 70, terrain: w.terrain, seed: 9)
         while !web.isComplete { web.completeCurrentStep() }
+        let before = web.hub
         w.web = web
         w.summon(to: hub)
         var shell = w.pose
@@ -120,7 +121,7 @@ struct PlayAndMoodTests {
         #expect(moved.isComplete)
         #expect(TestSupport.terrain.contains(moved.hub))
         // Same corner, same distance from the edges.
-        #expect(abs((main.maxX - moved.hub.x) - 120) < 1 && abs((main.maxY - moved.hub.y) - 120) < 1)
+        #expect(abs((main.maxX - moved.hub.x) - (second.maxX - before.x)) < 1 && abs((main.maxY - moved.hub.y) - (second.maxY - before.y)) < 1)
         #expect(moved.blueprint.anchors.allSatisfy { WebAnchorTests.onEdge($0, of: TestSupport.terrain) || TestSupport.terrain.contains($0) })
         #expect(w.exuviae.count == 1 && TestSupport.terrain.contains(w.exuviae[0].pose.position))
         #expect(TestSupport.terrain.contains(w.body.position))
