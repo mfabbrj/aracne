@@ -205,4 +205,8 @@ Altre fonti di ispirazione:
 
 ## License · Licenza
 
-All rights reserved. · Tutti i diritti riservati.
+Copyright © 2026 Manuel Fabbri.
+
+**English.** Aracne is free software, released under the [GNU General Public License v3.0](LICENSE). You may use, study, share and modify it. If you distribute a modified version you must release its source code under the same licence. It comes with no warranty.
+
+**Italiano.** Aracne è software libero, distribuito con la [GNU General Public License v3.0](LICENSE). Puoi usarlo, studiarlo, condividerlo e modificarlo. Se distribuisci una versione modificata devi pubblicarne il codice sorgente con la stessa licenza. È fornito senza alcuna garanzia.
