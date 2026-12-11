@@ -1,0 +1,443 @@
+import AppKit
+import SpiderCore
+import SpiderRender
+
+/// Coordinates simulation, rendering, desktop sensing, persistence and side effects
+/// (sounds, photos, notifications). Lives on the main thread.
+final class GameController {
+    let env: AppEnvironment
+    private(set) var world: World
+    private(set) var overlay: OverlayManager
+    private let scheduler = FrameScheduler()
+    private let windowObserver = WindowObserver()
+    private let system = SystemMonitor()
+
+    private var suspendReasons: Set<String> = []
+    private(set) var hiddenUntil: Date?
+    private var spiderDisplayBlocked = false
+    private var autosaveTimer: Timer?
+    private var housekeepingTimer: Timer?
+    private var saveDebounce: Timer?
+    private var lastBackupDay = ""
+    private var cachedIdle = 0.0
+    private var cachedHour = 12.0
+    private var cursorPrev: Vec2?
+    private var listeners: [UUID: () -> Void] = [:]
+    private var lastRunning = false
+
+    init(env: AppEnvironment) {
+        self.env = env
+        var save: SaveData
+        do {
+            save = try env.store.load() ?? SaveData()
+        } catch {
+            Log.persistence.fault("Save unreadable and no usable backup: \(error.localizedDescription, privacy: .public)")
+            // Never overwrite data we could not read: park it and start fresh.
+            let parked = env.dataDirectory.appendingPathComponent("save.unreadable-\(Int(Date().timeIntervalSince1970)).json")
+            try? FileManager.default.moveItem(at: env.store.saveURL, to: parked)
+            save = SaveData()
+        }
+        World.applyOfflineTime(to: &save, now: Date(), config: env.config)
+        world = World(save: save, terrain: ScreenGeometry.currentTerrain(), config: env.config)
+        overlay = OverlayManager(world: world, layerMode: save.settings.layerMode,
+                                 joinFullscreen: !save.settings.autoHideInFullscreen)
+    }
+
+    var settings: AppSettings { world.settings }
+
+    // MARK: Lifecycle
+
+    func start() {
+        env.sound.enabled = settings.soundEnabled
+        env.sound.volume = Float(settings.soundVolume)
+        if settings.notificationsEnabled { env.notifier.refreshAuthorization() }
+
+        overlay.contextMenuProvider = { [weak self] in self?.makeContextMenu() ?? NSMenu() }
+        overlay.rebuildWindows()
+
+        scheduler.onFrame = { [weak self] dt in self?.frame(dt: dt) }
+        windowObserver.onUpdate = { [weak self] snap in self?.applyWindowSnapshot(snap) }
+
+        system.onSuspend = { [weak self] reason in
+            self?.suspendReasons.insert(reason)
+            self?.saveNow()
+            self?.updateRunState()
+        }
+        system.onResume = { [weak self] reason in
+            self?.suspendReasons.remove(reason)
+            self?.updateRunState()
+        }
+        system.onSpaceChange = { [weak self] in self?.windowObserver.pollNow() }
+        system.onScreensChanged = { [weak self] in self?.screensChanged() }
+        system.start()
+
+        autosaveTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.saveNow() }
+        housekeepingTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.housekeeping() }
+        housekeepingTimer?.tolerance = 0.3
+
+        if world.save.history.count == 1 && world.save.spider.activeSeconds == 0 {
+            Log.app.info("First launch: a new spider is born")
+        }
+        saveNow()
+        dailyBackup()
+        housekeeping()
+        updateRunState()
+    }
+
+    func shutdown() {
+        scheduler.invalidate()
+        windowObserver.stop()
+        system.stop()
+        autosaveTimer?.invalidate()
+        housekeepingTimer?.invalidate()
+        saveDebounce?.invalidate()
+        env.sound.shutdown()
+        world.markSessionEnd()
+        saveNow()
+        overlay.tearDown()
+        Log.app.info("Shut down cleanly")
+    }
+
+    // MARK: Observers (UI refresh)
+
+    @discardableResult
+    func addListener(_ f: @escaping () -> Void) -> UUID {
+        let id = UUID()
+        listeners[id] = f
+        return id
+    }
+
+    func removeListener(_ id: UUID) { listeners[id] = nil }
+
+    private func notifyListeners() { listeners.values.forEach { $0() } }
+
+    // MARK: Run state
+
+    /// The spider is visible on screen.
+    var isShown: Bool { settings.spiderVisible && hiddenUntil == nil && suspendReasons.isEmpty }
+    /// The simulation advances.
+    var isRunning: Bool { isShown && !settings.paused && !spiderDisplayBlocked }
+
+    private func updateRunState() {
+        if isShown { overlay.show() } else { overlay.hide() }
+        let sensing = settings.sensesWindows || (settings.autoHideInFullscreen && !settings.privacyMode)
+        if isShown && sensing { windowObserver.start() } else { windowObserver.stop(); overlay.setHiddenDisplays([]); spiderDisplayBlocked = false }
+
+        if isRunning {
+            scheduler.start()
+        } else {
+            scheduler.stop()
+            if isShown {
+                // Paused: keep the last frame on screen, but let clicks through.
+                overlay.render(webOpacity: settings.webOpacity, showShadow: settings.showShadow)
+                overlay.windows.values.forEach { $0.ignoresMouseEvents = true }
+            }
+        }
+        if isRunning != lastRunning {
+            lastRunning = isRunning
+            if !isRunning { saveNow() }
+            Log.app.info("Simulation \(self.isRunning ? "running" : "stopped", privacy: .public)")
+        }
+        notifyListeners()
+    }
+
+    private func screensChanged() {
+        world.setTerrain(ScreenGeometry.currentTerrain())
+        overlay.rebuildWindows()
+        scheduler.rebind()
+        updateRunState()
+    }
+
+    private func applyWindowSnapshot(_ snap: WindowObserver.Snapshot) {
+        guard settings.autoHideInFullscreen, !settings.privacyMode else {
+            overlay.setHiddenDisplays([])
+            if spiderDisplayBlocked { spiderDisplayBlocked = false; updateRunState() }
+            return
+        }
+        let ids = Set(NSScreen.screens.filter { s in snap.fullscreenDisplays.contains { $0 == s.frame } }.map(\.displayID))
+        overlay.setHiddenDisplays(ids)
+        let blocked = overlay.isDisplayHidden(containing: world.body.position)
+        if blocked != spiderDisplayBlocked {
+            spiderDisplayBlocked = blocked
+            Log.desktop.info("Fullscreen on spider's display: \(blocked)")
+            updateRunState()
+        }
+    }
+
+    private func housekeeping() {
+        if let until = hiddenUntil, Date() >= until {
+            hiddenUntil = nil
+            updateRunState()
+        }
+        cachedIdle = settings.sensesIdle ? SystemMonitor.userIdleSeconds() : 0
+        let comps = Calendar.current.dateComponents([.hour, .minute], from: Date())
+        cachedHour = Double(comps.hour ?? 12) + Double(comps.minute ?? 0) / 60
+        dailyBackup()
+        notifyListeners()
+    }
+
+    // MARK: Frame
+
+    private func frame(dt: Double) {
+        let m = NSEvent.mouseLocation
+        let cursor = Vec2(Double(m.x), Double(m.y))
+        var p = Perception(cursor: cursor, userIdleSeconds: cachedIdle, date: Date(), hour: cachedHour)
+        if settings.sensesWindows {
+            p.windows = windowObserver.snapshot.windows
+            p.windowChanges = windowObserver.takeChanges()
+        }
+        let events = world.update(dt: dt, perception: p)
+        if !events.isEmpty { handle(events) }
+
+        // Fast cursor sweeps make the silk tremble.
+        if let prev = cursorPrev, dt > 0 {
+            let speed = cursor.distance(to: prev) / dt
+            if speed > 500 { world.brushWeb(at: cursor, speed: speed) }
+        }
+        cursorPrev = cursor
+
+        overlay.updateClickThrough(cursor: cursor)
+        overlay.render(webOpacity: settings.webOpacity, showShadow: settings.showShadow)
+        scheduler.setTargetFPS(targetFPS())
+    }
+
+    private func targetFPS() -> Int {
+        let maxFPS = settings.energyMode.maxFPS
+        switch world.activity {
+        case .high: return maxFPS
+        case .normal: return min(maxFPS, 30)
+        case .calm: return min(maxFPS, settings.energyMode == .saver ? 12 : 20)
+        case .dormant: return 6
+        }
+    }
+
+    // MARK: Events → side effects
+
+    private func handle(_ events: [WorldEvent]) {
+        var important = false
+        let name = displayName
+        for e in events {
+            switch e {
+            case .footstep:
+                if world.body.speed > 60 { env.sound.play(.footstep, gain: 0.25) }
+            case .silkLaid:
+                env.sound.play(.silk, gain: 0.35)
+            case .insectCaught:
+                env.sound.play(.capture, gain: 0.6)
+            case .insectEaten:
+                env.sound.play(.crunch, gain: 0.5)
+                important = true
+            case .startled:
+                env.sound.play(.startle, gain: 0.5)
+            case .poked:
+                env.sound.play(.poke, gain: 0.6)
+            case .dropped:
+                env.sound.play(.drop, gain: 0.5)
+            case .landedJump:
+                env.sound.play(.footstep, gain: 0.6)
+            case .levelUp(let l):
+                env.sound.play(.chime, gain: 0.6)
+                autoPhoto(.levelUp, caption: "\(name) raggiunge il livello \(l)")
+                if settings.notifyLevelUp { notify("Nuovo livello", "\(name) è salito al livello \(l).") }
+                important = true
+            case .moltStarted:
+                env.sound.play(.molt, gain: 0.7)
+            case .moltCompleted(let record):
+                if let shell = world.exuviae.last, let file = env.media.saveMoltImage(record, pose: shell.pose) {
+                    world.setMoltImage(id: record.id, file: file)
+                }
+                autoPhoto(.molt, caption: "Muta n° \(record.moltNumber)")
+                if settings.notifyMolt { notify("Muta completata", "\(name) ha completato la muta n° \(record.moltNumber).") }
+                important = true
+            case .newSpecies(let s):
+                autoPhoto(.newSpecies, caption: "Prima cattura: \(s.displayName)")
+                if settings.notifyNewSpecies { notify("Nuova specie", "\(name) ha catturato per la prima volta: \(s.displayName).") }
+                important = true
+            case .webCompleted:
+                env.sound.play(.silk, gain: 0.5)
+                autoPhoto(.newWeb, caption: "Nuova ragnatela")
+                important = true
+            case .rareBehavior(let what):
+                autoPhoto(.rareBehavior, caption: what)
+            case .webAbandoned, .webStarted:
+                important = true
+            default:
+                break
+            }
+        }
+        if important { scheduleSave() }
+    }
+
+    var displayName: String { world.spider.name.isEmpty ? "Il tuo ragno" : world.spider.name }
+
+    private func notify(_ title: String, _ body: String) {
+        guard settings.notificationsEnabled else { return }
+        env.notifier.post(title: title, body: body)
+    }
+
+    private func autoPhoto(_ reason: PhotoReason, caption: String) {
+        // Defer one frame so the moment is fully drawn in the simulation state.
+        DispatchQueue.main.async { [weak self] in self?.takePhoto(reason: reason, caption: caption) }
+    }
+
+    // MARK: Commands (menu bar, Nest, context menu)
+
+    @discardableResult
+    func takePhoto(reason: PhotoReason = .manual, caption: String = "Scatto manuale") -> PhotoRecord? {
+        guard let rec = env.media.takePhoto(world: world, reason: reason, caption: caption) else { return nil }
+        world.mutateSave { s in
+            s.photos.append(rec)
+            // Keep the album bounded: drop the oldest automatic photos first.
+            while s.photos.count > env.config.maxPhotos {
+                if let i = s.photos.firstIndex(where: { $0.reason != .manual }) { s.photos.remove(at: i) }
+                else { s.photos.removeFirst() }
+            }
+        }
+        cleanOrphanPhotos()
+        scheduleSave()
+        notifyListeners()
+        return rec
+    }
+
+    func deletePhoto(_ p: PhotoRecord) {
+        env.media.deletePhoto(p)
+        world.mutateSave { $0.photos.removeAll { $0.id == p.id } }
+        scheduleSave()
+        notifyListeners()
+    }
+
+    private func cleanOrphanPhotos() {
+        let keep = Set(world.save.photos.map(\.fileName))
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: env.media.photosURL.path)) ?? []
+        for f in files where f.hasSuffix(".png") && !keep.contains(f) {
+            try? FileManager.default.removeItem(at: env.media.photosURL.appendingPathComponent(f))
+        }
+    }
+
+    func rename(_ name: String) {
+        world.rename(name)
+        scheduleSave()
+        notifyListeners()
+    }
+
+    func update(_ mutate: (inout AppSettings) -> Void) {
+        var s = settings
+        mutate(&s)
+        apply(settings: s)
+    }
+
+    func apply(settings new: AppSettings) {
+        let old = settings
+        world.apply(settings: new)
+        env.sound.enabled = new.soundEnabled
+        env.sound.volume = Float(new.soundVolume)
+        overlay.configure(layerMode: new.layerMode, joinFullscreen: !new.autoHideInFullscreen)
+        if new.launchAtLogin != old.launchAtLogin {
+            if !LoginItem.setEnabled(new.launchAtLogin) {
+                world.mutateSave { $0.settings.launchAtLogin = LoginItem.isEnabled }
+            }
+        }
+        if new.notificationsEnabled && !old.notificationsEnabled {
+            env.notifier.requestAuthorization { [weak self] ok in
+                if !ok { self?.update { $0.notificationsEnabled = false } }
+            }
+        }
+        updateRunState()
+        scheduleSave()
+    }
+
+    func hideTemporarily(minutes: Double) {
+        hiddenUntil = Date().addingTimeInterval(minutes * 60)
+        updateRunState()
+    }
+
+    func cancelTemporaryHide() {
+        hiddenUntil = nil
+        updateRunState()
+    }
+
+    func summon() {
+        let m = NSEvent.mouseLocation
+        let target = Vec2(Double(m.x), Double(m.y)) + Vec2(0, -60)
+        if !settings.spiderVisible { update { $0.spiderVisible = true } }
+        hiddenUntil = nil
+        world.summon(to: target)
+        updateRunState()
+    }
+
+    /// Deletes every stored file and starts over with a new spider.
+    func eraseAllDataAndRestart() {
+        scheduler.stop()
+        do { try env.store.eraseEverything() } catch {
+            Log.persistence.error("Erase failed: \(error.localizedDescription, privacy: .public)")
+        }
+        try? FileManager.default.createDirectory(at: env.media.photosURL, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: env.media.moltsURL, withIntermediateDirectories: true)
+        let settingsKept = settings
+        let fresh = World(save: SaveData(settings: settingsKept), terrain: ScreenGeometry.currentTerrain(), config: env.config)
+        replaceWorld(fresh)
+    }
+
+    private func replaceWorld(_ w: World) {
+        overlay.tearDown()
+        world = w
+        let o = OverlayManager(world: w, layerMode: w.settings.layerMode, joinFullscreen: !w.settings.autoHideInFullscreen)
+        overlay = o
+        o.contextMenuProvider = { [weak self] in self?.makeContextMenu() ?? NSMenu() }
+        o.rebuildWindows()
+        saveNow()
+        updateRunState()
+    }
+
+    // MARK: Persistence
+
+    func scheduleSave() {
+        saveDebounce?.invalidate()
+        saveDebounce = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { [weak self] _ in self?.saveNow() }
+    }
+
+    func saveNow() {
+        world.markSessionEnd()
+        do { try env.store.write(world.save) } catch {
+            Log.persistence.error("Save failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    private func dailyBackup() {
+        let day = DayKey.key(for: Date())
+        guard day != lastBackupDay else { return }
+        lastBackupDay = day
+        env.store.backup()
+    }
+
+    // MARK: Context menu on the spider
+
+    var openNest: (() -> Void)?
+
+    private func makeContextMenu() -> NSMenu {
+        let menu = NSMenu()
+        let title = NSMenuItem(title: "\(displayName) · Livello \(world.level)", action: nil, keyEquivalent: "")
+        title.isEnabled = false
+        menu.addItem(title)
+        menu.addItem(.separator())
+        menu.addItem(ClosureMenuItem(title: "Scatta una foto") { [weak self] in self?.takePhoto() })
+        menu.addItem(ClosureMenuItem(title: "Apri il Nest…") { [weak self] in self?.openNest?() })
+        menu.addItem(ClosureMenuItem(title: "Nascondi per 15 minuti") { [weak self] in self?.hideTemporarily(minutes: 15) })
+        return menu
+    }
+}
+
+/// NSMenuItem that runs a closure.
+final class ClosureMenuItem: NSMenuItem {
+    private let handler: () -> Void
+
+    init(title: String, keyEquivalent: String = "", handler: @escaping () -> Void) {
+        self.handler = handler
+        super.init(title: title, action: #selector(run), keyEquivalent: keyEquivalent)
+        target = self
+    }
+
+    required init(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    @objc private func run() { handler() }
+}

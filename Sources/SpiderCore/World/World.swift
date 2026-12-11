@@ -1,0 +1,496 @@
+import Foundation
+
+/// The simulation: owns the persistent spider state (`save`), its body, web, insects and
+/// behavior. Single-threaded by design: call everything from the main thread.
+public final class World {
+    public internal(set) var save: SaveData
+    public let config: SimulationConfig
+    public private(set) var terrain: Terrain
+    public let body: Locomotion
+    public internal(set) var web: SpiderWeb?
+    public internal(set) var insects: [Insect] = []
+    public internal(set) var exuviae: [Exuvia] = []
+    public internal(set) var state: BehaviorState = .idle
+    public internal(set) var stateTime = 0.0
+
+    var rng: SeededRandom
+    var spawner: InsectSpawner
+    var pendingEvents: [WorldEvent] = []
+    public internal(set) var simTime = 0.0
+
+    // Drives.
+    public internal(set) var fear = 0.0
+    var boredom = 0.35
+
+    // Perception state.
+    var perception = Perception()
+    var cursorPrev: Vec2?
+    var cursorVel = Vec2.zero
+    var cursorStill = 0.0
+    var cursorPrey = 0.0
+    var lastCursorMoveTime = -100.0
+    var lastThreatTime = -100.0
+    var lastCursorIgnoredTime = -100.0
+    var insectSeen: [Int: Double] = [:]
+    var insectIgnored: Set<Int> = []
+    var investigateTarget: Vec2?
+
+    // Decision state.
+    var reevalTimer = 0.0
+    var lastExit: [BehaviorState: Double] = [:]
+
+    // Per-state working data.
+    var target: Vec2?
+    var targetInsect: Int?
+    var threat: Vec2?
+    var seqPhase = 0
+    var seqTimer = 0.0
+    var seqDuration = 0.0
+    var progressCheck = (pos: Vec2.zero, time: 0.0)
+    var buildPathIndex = 0
+    var buildApproaching = true
+    var repairThread: Int?
+    var hangLength = 0.0
+    var groomMode = Posture.GroomMode.frontLegs
+    var idleLook: Vec2?
+    var petGlow = 0.0
+    var petAccumulator = 0.0
+    var webCooldown = 0.0
+    var secondsSinceGroom = 30.0
+    var secondsSinceHang = 120.0
+    var lastRareTime = -10_000.0
+    var lastStepCount = 0
+    var webCheckTimer = 0.0
+
+    // Molting / growth visuals.
+    public internal(set) var moltProgress = 0.0
+    var teneral = 0.0
+    var premolt = 0.0
+    var targetScale: Double
+
+    // Rendering helpers.
+    public internal(set) var activeSilk: (from: Vec2, to: Vec2)?
+    var palpPhase = 0.0
+    var chelicerae = 0.0
+
+    public init(save: SaveData, terrain: Terrain, config: SimulationConfig = .standard, seed: UInt64? = nil) {
+        self.save = save
+        self.config = config
+        self.terrain = terrain
+        var r = SeededRandom(seed: seed ?? UInt64.random(in: 1...UInt64.max))
+        spawner = InsectSpawner(rng: &r, config: config)
+        let start = save.lastPosition.flatMap { terrain.contains($0) ? $0 : nil } ?? terrain.randomPoint(margin: 120, using: &r)
+        rng = r
+        let scale = save.settings.spiderScale * save.spider.growth
+        targetScale = scale
+        body = Locomotion(position: start, heading: rng.range(-.pi, .pi), scale: scale, config: config, seed: save.spider.appearanceSeed)
+        if let bp = save.web, terrain.contains(bp.hub) {
+            web = SpiderWeb(blueprint: bp, config: config)
+        }
+        self.save.web = web?.blueprint
+    }
+
+    // MARK: Public read-outs
+
+    public var spider: SpiderRecord { save.spider }
+    public var settings: AppSettings { save.settings }
+    public var personality: Personality { save.personality }
+    public var level: Int { save.spider.level }
+    public var scale: Double { body.scale }
+
+    public var pose: SpiderPose {
+        SpiderPose(position: body.position + body.bodyRoll, heading: body.heading, hipHeight: body.hipHeight,
+                   elevation: body.elevation, scale: body.scale, abdomenSwing: body.abdomenSwing,
+                   legs: body.rig.poses, palpPhase: palpPhase, palpRaise: body.posture.alert * 0.6 + body.posture.frontRaise * 0.4,
+                   chelicerae: chelicerae, breathing: simTime, teneral: teneral, premolt: premolt,
+                   appearanceSeed: save.spider.appearanceSeed, moltCount: save.spider.moltCount,
+                   isExuvia: false, eyesShine: state == .sleeping ? 0.4 : 1)
+    }
+
+    public var draglineAnchor: Vec2? { body.draglineAnchor }
+
+    /// Activity level for adaptive frame rate.
+    public var activity: ActivityLevel {
+        if state == .held || state == .falling || body.isJumping || state == .hanging { return .high }
+        if body.speed > 2 * body.scale || body.rig.anyStepping { return .high }
+        if insects.contains(where: { $0.phase == .flying || $0.phase == .leaving }) { return .high }
+        if let w = web, !w.isAsleep || !w.debris.isEmpty { return .high }
+        if !exuviae.isEmpty && exuviae.contains(where: { $0.age > Exuvia.lifetime - 20 }) { return .normal }
+        switch state {
+        case .sleeping: return insects.isEmpty ? .dormant : .calm
+        case .resting: return .calm
+        case .grooming, .watchingCursor, .eating, .molting, .attacking: return .normal
+        default: return .calm
+        }
+    }
+
+    // MARK: Configuration
+
+    public func apply(settings: AppSettings) {
+        let old = save.settings
+        save.settings = settings
+        targetScale = settings.spiderScale * save.spider.growth
+        if old.spiderScale != settings.spiderScale {
+            body.scale = targetScale
+            body.rig.reset(position: body.position, heading: body.heading, scale: body.scale)
+        }
+        if !settings.insectsEnabled { insects.removeAll { $0.isCatchable && !$0.isStuck } }
+    }
+
+    public func setTerrain(_ t: Terrain) {
+        terrain = t
+        if !terrain.contains(body.position) {
+            body.teleport(to: terrain.clamp(body.position))
+        }
+        if let w = web, !terrain.contains(w.hub) {
+            web = nil
+            save.web = nil
+        }
+    }
+
+    public func rename(_ name: String) {
+        let trimmed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(32))
+        guard trimmed != save.spider.name else { return }
+        save.spider.name = trimmed
+        save.appendHistory(HistoryEvent(date: Date(), kind: .renamed, detail: "Nuovo nome: \(trimmed)"), cap: config.maxHistoryEvents)
+    }
+
+    public func mutateSave(_ f: (inout SaveData) -> Void) { f(&save) }
+
+    // MARK: Main update
+
+    /// Advances the simulation. Call only while the spider is visible and not paused.
+    @discardableResult
+    public func update(dt rawDt: Double, perception p: Perception) -> [WorldEvent] {
+        let dt = min(max(rawDt, 0), 1.0 / 15)
+        guard dt > 0 else { return [] }
+        simTime += dt
+        perception = p
+        stateTime += dt
+
+        updateCursor(dt: dt)
+        updateNeeds(dt: dt, isNight: p.isNight)
+        handleWindowChanges()
+        updateInsects(dt: dt, isNight: p.isNight)
+
+        reevalTimer -= dt
+        if reevalTimer <= 0 {
+            reevalTimer = config.reevaluateInterval
+            considerSwitch()
+        }
+        let command = runState(dt: dt)
+
+        let speedMul = save.settings.movementSpeed
+        body.scale = damp(body.scale, targetScale, rate: 0.05, dt: dt)
+        if body.update(dt: dt, command: command, terrain: terrain, speedMultiplier: speedMul) {
+            emit(.landedJump)
+        }
+        if body.rig.stepCounter - lastStepCount >= 4 {
+            lastStepCount = body.rig.stepCounter
+            emit(.footstep)
+        }
+
+        updateWeb(dt: dt)
+        updateAnimationChannels(dt: dt)
+        updateExuviae(dt: dt)
+
+        save.lastPosition = body.position
+        let events = pendingEvents
+        pendingEvents.removeAll(keepingCapacity: true)
+        return events
+    }
+
+    func emit(_ e: WorldEvent) { pendingEvents.append(e) }
+
+    // MARK: Needs, time and progression
+
+    private func updateNeeds(dt: Double, isNight: Bool) {
+        var s = save.spider
+        s.activeSeconds += dt
+        s.hunger = (s.hunger + config.hungerPerSecond * dt).clamped01
+        switch state {
+        case .sleeping: s.energy += config.energyRegenSleeping * dt
+        case .resting: s.energy += config.energyRegenResting * dt
+        case .escaping, .chasingCursor, .attacking: s.energy -= config.energyDrainRunning * dt
+        case .walking, .exploring, .hunting, .buildingWeb, .climbingWeb: s.energy -= config.energyDrainWalking * dt
+        case .molting: s.energy -= config.energyDrainWalking * 2 * dt
+        default: s.energy -= config.energyDrainIdle * dt
+        }
+        s.energy = s.energy.clamped01
+        save.spider = s
+
+        fear = max(0, fear - config.fearDecayPerSecond * dt * (state == .escaping ? 0.5 : 1))
+        switch state {
+        case .idle, .resting, .grooming, .walking: boredom = min(1, boredom + dt / 150)
+        case .sleeping: boredom = max(0.1, boredom - dt / 600)
+        case .exploring, .hunting, .chasingCursor, .watchingCursor, .buildingWeb: boredom = max(0, boredom - dt / 90)
+        default: break
+        }
+        secondsSinceGroom += dt
+        if state != .hanging { secondsSinceHang += dt }
+        webCooldown = max(0, webCooldown - dt)
+
+        save.stats.addTime(state, dt, isNight: isNight)
+        let key = DayKey.key(for: perception.date)
+        save.calendar[key, default: 0] += dt
+        addXP(Progression.xpPerActiveMinute / 60 * dt)
+    }
+
+    func addXP(_ amount: Double) {
+        let before = save.spider.level
+        save.spider.totalXP += amount
+        let after = save.spider.level
+        guard after > before else { return }
+        for l in (before + 1)...after {
+            emit(.levelUp(l))
+            save.appendHistory(HistoryEvent(date: perception.date, kind: .levelUp, detail: "Raggiunto il livello \(l)"), cap: config.maxHistoryEvents)
+        }
+        if Progression.isMoltDue(level: after, moltCount: save.spider.moltCount) {
+            save.spider.pendingMolt = true
+        }
+    }
+
+    // MARK: Cursor perception
+
+    private func updateCursor(dt: Double) {
+        guard let c = perception.cursor else { cursorPrev = nil; return }
+        if let prev = cursorPrev {
+            let v = (c - prev) / dt
+            let oldDir = cursorVel
+            cursorVel = cursorVel.lerp(to: v, min(1, dt * 14))
+            let speed = cursorVel.length
+            if speed < 6 { cursorStill += dt } else { cursorStill = 0; lastCursorMoveTime = simTime }
+            // Prey-like = moderate speed with frequent direction changes, or slow creeping.
+            let turn = (oldDir.length > 10 && v.length > 10) ? abs(wrapAngle(v.angle - oldDir.angle)) : 0
+            var instant = 0.0
+            if speed > 15 && speed < 520 { instant = 0.55 + min(turn * 2, 0.45) }
+            if speed > 900 { instant = 0 }
+            cursorPrey = damp(cursorPrey, instant, rate: 1.2, dt: dt)
+        }
+        cursorPrev = c
+
+        guard save.settings.cursorInteractionEnabled else { return }
+        detectCursorThreat(cursor: c)
+        // Ignored cursor: it passes close by but the spider keeps doing something else.
+        let d = c.distance(to: body.position)
+        if d < 220 * body.scale && cursorVel.length > 30 && simTime - lastCursorIgnoredTime > 25 &&
+            ![.watchingCursor, .chasingCursor, .startled, .escaping, .held, .falling].contains(state) && stateTime > 5 {
+            lastCursorIgnoredTime = simTime
+            save.stats.cursorIgnored += 1
+        }
+    }
+
+    private func detectCursorThreat(cursor c: Vec2) {
+        let toSpider = body.position - c
+        let dist = toSpider.length
+        let sens = save.settings.cursorSensitivity
+        let radius = config.cursorThreatRadius * max(body.scale, 0.7) * (0.6 + sens)
+        guard dist < radius, simTime - lastThreatTime > 2.5 else { return }
+        let approach = cursorVel.dot(toSpider.normalized)
+        var threshold = config.cursorThreatSpeed * (1.5 - sens)
+        if state == .chasingCursor || state == .hunting { threshold *= 1 + personality.aggression }
+        if state == .sleeping { threshold *= 0.7 }
+        guard approach > threshold else { return }
+        lastThreatTime = simTime
+        save.stats.cursorFlees += 1
+        startle(source: c, strength: 0.35 + 0.4 * personality.shyness + 0.2 * sens)
+    }
+
+    var cursorPerceived: Vec2? {
+        guard save.settings.cursorInteractionEnabled, let c = perception.cursor else { return nil }
+        return c
+    }
+
+    // MARK: Startle / fear
+
+    func startle(source: Vec2, strength: Double) {
+        fear = min(1, fear + strength)
+        guard state.tier < 3, state != .molting else { return }
+        let threshold = 0.3 - (personality.shyness - 0.5) * 0.25
+        guard fear > threshold else { return }
+        threat = source
+        save.stats.timesStartled += 1
+        emit(.startled)
+        if body.isGrounded == false && state != .hanging { return }
+        if state == .hanging { body.land() }
+        enter(.startled)
+    }
+
+    private func handleWindowChanges() {
+        guard save.settings.sensesWindows, !perception.windowChanges.isEmpty else { return }
+        for change in perception.windowChanges {
+            let r = change.rect
+            let d = r.distance(to: body.position)
+            let range = 170 * max(body.scale, 0.7)
+            guard d < range else { continue }
+            let proximity = 1 - d / range
+            let curious = personality.curiosity > 0.55 && fear < 0.25
+            if curious && proximity < 0.6 {
+                investigateTarget = terrain.clamp(r.clamp(body.position))
+                boredom = min(1, boredom + 0.4)
+                save.stats.windowInvestigations += 1
+            } else {
+                save.stats.windowStartles += 1
+                startle(source: r.center, strength: 0.25 * (0.6 + personality.shyness) * (0.4 + proximity))
+            }
+        }
+    }
+
+    // MARK: Insects
+
+    private func updateInsects(dt: Double, isNight: Bool) {
+        if save.settings.insectsEnabled,
+           let ins = spawner.update(dt: dt, frequency: save.settings.insectFrequency, currentCount: insects.count,
+                                    isNight: isNight, terrain: terrain, config: config, rng: &rng) {
+            insects.append(ins)
+            var e = save.entry(for: ins.species)
+            e.encounters += 1
+            if e.firstSeen == nil { e.firstSeen = perception.date }
+            save.bestiary[ins.species] = e
+            emit(.insectAppeared(ins.species))
+        }
+
+        let light = perception.cursor
+        for i in insects.indices {
+            let prev = insects[i].position
+            insects[i].update(dt: dt, terrain: terrain, lightSource: light, spider: body.position, rng: &rng)
+            // Web capture.
+            if insects[i].phase == .flying, let w = web,
+               let node = w.captureCheck(from: prev, to: insects[i].position),
+               rng.chance(insects[i].species.webStickiness) {
+                insects[i].phase = .stuck(node: node)
+                insects[i].velocity = .zero
+                w.pluck(at: insects[i].position, strength: 2.5, radius: w.radius * 0.8)
+                emit(.insectStuckInWeb(insects[i].species))
+            }
+            if case .stuck(let node) = insects[i].phase, let w = web {
+                insects[i].position = w.nodes[node].p
+                if rng.chance(dt * 1.5) { w.pluck(at: insects[i].position, strength: 0.8 * insects[i].struggle, radius: 40) }
+                // Large insects can tear free if left alone long enough.
+                if insects[i].age > insects[i].lifetime + 40 && rng.chance(dt * 0.02 * insects[i].species.size / 10) && targetInsect != insects[i].id {
+                    w.cut(from: insects[i].position + Vec2(-6, -6), to: insects[i].position + Vec2(6, 6))
+                    insects[i].phase = .leaving
+                    emit(.insectEscaped(insects[i].species))
+                }
+            } else if case .stuck = insects[i].phase {
+                insects[i].phase = .leaving   // web vanished
+            }
+
+            // Ignored insects (personality evidence).
+            if insects[i].phase == .flying, targetInsect != insects[i].id,
+               insects[i].position.distance(to: body.position) < 400 * max(body.scale, 0.7) {
+                insectSeen[insects[i].id, default: 0] += dt
+                if insectSeen[insects[i].id]! > 15, !insectIgnored.contains(insects[i].id) {
+                    insectIgnored.insert(insects[i].id)
+                    save.stats.insectsIgnored += 1
+                }
+            }
+        }
+        insects.removeAll { ins in
+            let gone = ins.hasLeft || (ins.phase == .leaving && !terrain.bounds.insetBy(-80).contains(ins.position))
+            if gone { insectSeen[ins.id] = nil; insectIgnored.remove(ins.id) }
+            return gone
+        }
+    }
+
+    func insectIndex(_ id: Int?) -> Int? {
+        guard let id else { return nil }
+        return insects.firstIndex { $0.id == id }
+    }
+
+    func consume(insectAt idx: Int) {
+        let ins = insects[idx]
+        insects.remove(at: idx)
+        var s = save.spider
+        s.hunger = max(0, s.hunger - ins.species.nutrition)
+        s.insectsEaten += 1
+        save.spider = s
+        var e = save.entry(for: ins.species)
+        let first = e.captures == 0
+        e.captures += 1
+        if e.firstCapture == nil { e.firstCapture = perception.date }
+        save.bestiary[ins.species] = e
+        emit(.insectEaten(ins.species))
+        save.appendHistory(HistoryEvent(date: perception.date, kind: first ? .newSpecies : .capture,
+                                        detail: "\(first ? "Prima cattura" : "Catturato"): \(ins.species.displayName)"),
+                           cap: config.maxHistoryEvents)
+        if first { emit(.newSpecies(ins.species)) }
+        addXP(ins.species.experience)
+    }
+
+    // MARK: Web upkeep
+
+    private func updateWeb(dt: Double) {
+        guard let w = web else { activeSilk = nil; return }
+        let wind = Vec2(sin(simTime * 0.3) * 4, 0) * (rng.chance(dt * 0.05) ? 1 : 0)
+        if wind.lengthSquared > 0 { w.wake() }
+        // The spider's weight shakes the silk while it walks on it.
+        if body.speed > 5, body.position.distance(to: w.hub) < w.radius, rng.chance(dt * 4) {
+            w.pluck(at: body.position, strength: 0.35, radius: 25)
+        }
+        w.step(dt: dt, wind: wind)
+        webCheckTimer -= dt
+        if webCheckTimer <= 0 {
+            webCheckTimer = 2
+            save.web = w.blueprint
+            // A web reduced to tatters is abandoned.
+            if w.isComplete && w.integrity < 0.3 && state != .buildingWeb {
+                abandonWeb()
+            }
+        }
+    }
+
+    func abandonWeb() {
+        web = nil
+        save.web = nil
+        webCooldown = 90
+        activeSilk = nil
+        emit(.webAbandoned)
+        save.appendHistory(HistoryEvent(date: perception.date, kind: .webDestroyed, detail: "Ragnatela abbandonata"), cap: config.maxHistoryEvents)
+        for i in insects.indices where insects[i].isStuck { insects[i].phase = .leaving }
+    }
+
+    // MARK: Animation channels
+
+    private func updateAnimationChannels(dt: Double) {
+        let palpRate: Double
+        switch state {
+        case .watchingCursor, .hunting, .chasingCursor: palpRate = 7
+        case .sleeping, .molting: palpRate = 0.3
+        case .eating: palpRate = 4
+        default: palpRate = 2 + save.settings.randomAnimationFrequency * 2
+        }
+        palpPhase += dt * palpRate
+        let chelTarget = state == .eating ? 0.5 + 0.5 * sin(simTime * 6) : (state == .attacking ? 1 : 0)
+        chelicerae = damp(chelicerae, chelTarget, rate: 10, dt: dt)
+        teneral = max(0, teneral - dt / 150)
+        petGlow = max(0, petGlow - dt / 3)
+        if state != .molting { premolt = damp(premolt, save.spider.pendingMolt ? 0.35 : 0, rate: 0.2, dt: dt) }
+    }
+
+    private func updateExuviae(dt: Double) {
+        guard !exuviae.isEmpty else { return }
+        for i in exuviae.indices { exuviae[i].age += dt }
+        exuviae.removeAll { $0.age > Exuvia.lifetime }
+    }
+
+    // MARK: Session bookkeeping
+
+    public func markSessionEnd(at date: Date = Date()) {
+        save.lastSessionEnd = date
+        save.lastSavedAt = date
+        save.web = web?.blueprint
+        save.lastPosition = body.position
+    }
+
+    /// Applies the effect of time spent with the app closed. No XP, no age, no growth:
+    /// hunger drifts up a little (capped) and the spider rests.
+    public static func applyOfflineTime(to save: inout SaveData, now: Date, config: SimulationConfig = .standard) {
+        let end = save.lastSessionEnd ?? save.lastSavedAt
+        let hours = max(0, now.timeIntervalSince(end) / 3600)
+        guard hours > 0.01 else { return }
+        let hungerRise = min(config.offlineHungerCap, hours * config.offlineHungerPerHour)
+        save.spider.hunger = min(1, save.spider.hunger + hungerRise)
+        save.spider.energy = min(1, save.spider.energy + hours * config.offlineEnergyRestorePerHour)
+    }
+}

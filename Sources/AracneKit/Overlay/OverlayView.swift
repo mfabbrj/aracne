@@ -1,0 +1,250 @@
+import AppKit
+import QuartzCore
+import SpiderCore
+import SpiderRender
+
+/// CALayer that draws through a closure, with implicit animations disabled.
+final class DrawLayer: CALayer {
+    var drawer: ((CGContext) -> Void)?
+    override func draw(in ctx: CGContext) { drawer?(ctx) }
+    override func action(forKey event: String) -> CAAction? { NSNull() }
+}
+
+final class StrandLayer: CAShapeLayer {
+    override func action(forKey event: String) -> CAAction? { NSNull() }
+}
+
+protocol OverlayInteractionDelegate: AnyObject {
+    func overlayMouseDown(at p: Vec2)
+    func overlayMouseDragged(to p: Vec2)
+    func overlayMouseUp(at p: Vec2)
+    func overlayMouseMoved(at p: Vec2)
+    func overlayRightMouseDown(at p: Vec2, event: NSEvent, view: NSView)
+}
+
+/// Layer-hosting view that renders the part of the scene falling on its display.
+/// Each visual element has its own small layer, redrawn only when it changes, so the
+/// full-screen surface itself is never repainted.
+final class OverlayView: NSView {
+    weak var interaction: OverlayInteractionDelegate?
+    private let root = CALayer()
+    private let webLayer = DrawLayer()
+    private let spiderLayer = DrawLayer()
+    private let strandHalo = StrandLayer()
+    private let strand = StrandLayer()
+    private var insectLayers: [Int: DrawLayer] = [:]
+    private var exuviaLayers: [UUID: DrawLayer] = [:]
+    private var lastWebRevision = -1
+    private var lastWebOpacity = -1.0
+    private var lastWebBounds = CGRect.zero
+    /// Global (AppKit) origin of this view's display.
+    var screenOrigin: CGPoint = .zero
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        layer = root
+        wantsLayer = true
+        root.isGeometryFlipped = false
+        root.actions = ["sublayers": NSNull()]
+        for (l, z) in [(webLayer, 0.0), (spiderLayer, 4.0)] as [(CALayer, CGFloat)] {
+            l.zPosition = z
+            l.isHidden = true
+            root.addSublayer(l)
+        }
+        for s in [strandHalo, strand] {
+            s.zPosition = 3
+            s.fillColor = nil
+            s.lineCap = .round
+            root.addSublayer(s)
+        }
+        strandHalo.strokeColor = CGColor(gray: 0, alpha: 0.18)
+        strandHalo.lineWidth = 1.5
+        strand.strokeColor = CGColor(srgbRed: 0.97, green: 0.97, blue: 1, alpha: 0.75)
+        strand.lineWidth = 0.6
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var isFlipped: Bool { false }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    func updateContentsScale(_ scale: CGFloat) {
+        for l in [root, webLayer, spiderLayer, strand, strandHalo] { l.contentsScale = scale }
+        for l in insectLayers.values { l.contentsScale = scale }
+        for l in exuviaLayers.values { l.contentsScale = scale }
+        lastWebRevision = -1
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseMoved, .activeAlways, .inVisibleRect], owner: self))
+    }
+
+    // MARK: Rendering
+
+    private func local(_ r: Rect) -> CGRect {
+        CGRect(x: r.minX - screenOrigin.x, y: r.minY - screenOrigin.y, width: r.width, height: r.height)
+    }
+
+    private var visibleGlobal: Rect {
+        Rect(x: screenOrigin.x, y: screenOrigin.y, width: bounds.width, height: bounds.height)
+    }
+
+    func render(world: World, webOpacity: Double, showShadow: Bool) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let scale = layer?.contentsScale ?? 2
+        let vis = visibleGlobal.insetBy(-200)
+
+        // Spider.
+        let pose = world.pose
+        let ext = pose.extent + (showShadow ? 25 * pose.scale : 4)
+        let spiderRect = Rect(x: pose.position.x - ext, y: pose.position.y - ext, width: 2 * ext, height: 2 * ext)
+        if spiderRect.intersects(vis) {
+            spiderLayer.isHidden = false
+            spiderLayer.frame = local(spiderRect)
+            spiderLayer.contentsScale = scale
+            spiderLayer.drawer = { ctx in
+                ctx.translateBy(x: -spiderRect.minX, y: -spiderRect.minY)
+                SpiderRenderer.draw(pose, in: ctx, shadow: showShadow)
+            }
+            spiderLayer.setNeedsDisplay()
+        } else {
+            spiderLayer.isHidden = true
+        }
+
+        // Web (redrawn only when the simulation changed it).
+        if let web = world.web, web.bounds.insetBy(-10).intersects(vis) {
+            let wb = web.bounds.insetBy(-6)
+            let frame = local(wb)
+            webLayer.isHidden = false
+            if web.revision != lastWebRevision || webOpacity != lastWebOpacity || frame != lastWebBounds {
+                lastWebRevision = web.revision
+                lastWebOpacity = webOpacity
+                lastWebBounds = frame
+                webLayer.frame = frame
+                webLayer.contentsScale = scale
+                webLayer.drawer = { ctx in
+                    ctx.translateBy(x: -wb.minX, y: -wb.minY)
+                    WebRenderer.draw(web, opacity: webOpacity, in: ctx)
+                }
+                webLayer.setNeedsDisplay()
+            }
+        } else if !webLayer.isHidden {
+            webLayer.isHidden = true
+            webLayer.contents = nil
+            lastWebRevision = -1
+        }
+
+        // Silk strands (thread being laid, dragline).
+        let path = CGMutablePath()
+        if let silk = world.activeSilk {
+            path.move(to: CGPoint(x: silk.from.x - screenOrigin.x, y: silk.from.y - screenOrigin.y))
+            path.addLine(to: CGPoint(x: silk.to.x - screenOrigin.x, y: silk.to.y - screenOrigin.y))
+        }
+        if let a = world.draglineAnchor {
+            let b = world.spinneretsPosition
+            path.move(to: CGPoint(x: a.x - screenOrigin.x, y: a.y - screenOrigin.y))
+            path.addLine(to: CGPoint(x: b.x - screenOrigin.x, y: b.y - screenOrigin.y))
+        }
+        strand.path = path
+        strandHalo.path = path
+        strand.opacity = Float(max(webOpacity, 0.5))
+        strandHalo.opacity = strand.opacity
+
+        renderInsects(world: world, vis: vis, scale: scale)
+        renderExuviae(world: world, vis: vis, scale: scale)
+        CATransaction.commit()
+    }
+
+    private func renderInsects(world: World, vis: Rect, scale: CGFloat) {
+        var alive = Set<Int>()
+        for ins in world.insects {
+            let ext = ins.species.size * 2.2 + (ins.species == .firefly ? 12 : 0)
+            let r = Rect(x: ins.position.x - ext, y: ins.position.y - ext, width: 2 * ext, height: 2 * ext)
+            guard r.intersects(vis) else { continue }
+            alive.insert(ins.id)
+            let layer = insectLayers[ins.id] ?? {
+                let l = DrawLayer()
+                l.contentsScale = scale
+                root.addSublayer(l)
+                insectLayers[ins.id] = l
+                return l
+            }()
+            layer.zPosition = ins.isStuck ? 2 : 5
+            layer.frame = local(r)
+            let snapshot = ins
+            layer.drawer = { ctx in
+                ctx.translateBy(x: -r.minX, y: -r.minY)
+                InsectRenderer.draw(snapshot, in: ctx)
+            }
+            layer.setNeedsDisplay()
+        }
+        for (id, l) in insectLayers where !alive.contains(id) {
+            l.removeFromSuperlayer()
+            insectLayers[id] = nil
+        }
+    }
+
+    private func renderExuviae(world: World, vis: Rect, scale: CGFloat) {
+        var alive = Set<UUID>()
+        for e in world.exuviae {
+            let ext = e.pose.extent
+            let r = Rect(x: e.pose.position.x - ext, y: e.pose.position.y - ext, width: 2 * ext, height: 2 * ext)
+            guard r.intersects(vis) else { continue }
+            alive.insert(e.id)
+            if exuviaLayers[e.id] == nil {
+                let l = DrawLayer()
+                l.contentsScale = scale
+                l.zPosition = 1
+                l.frame = local(r)
+                let pose = e.pose
+                l.drawer = { ctx in
+                    ctx.translateBy(x: -r.minX, y: -r.minY)
+                    SpiderRenderer.draw(pose, in: ctx, shadow: false)
+                }
+                root.addSublayer(l)
+                l.setNeedsDisplay()
+                exuviaLayers[e.id] = l
+            }
+            exuviaLayers[e.id]?.opacity = Float(e.opacity)
+        }
+        for (id, l) in exuviaLayers where !alive.contains(id) {
+            l.removeFromSuperlayer()
+            exuviaLayers[id] = nil
+        }
+    }
+
+    /// Drops all drawn content (used when hidden to free backing stores).
+    func clear() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        spiderLayer.isHidden = true
+        spiderLayer.contents = nil
+        webLayer.isHidden = true
+        webLayer.contents = nil
+        strand.path = nil
+        strandHalo.path = nil
+        insectLayers.values.forEach { $0.removeFromSuperlayer() }
+        insectLayers.removeAll()
+        exuviaLayers.values.forEach { $0.removeFromSuperlayer() }
+        exuviaLayers.removeAll()
+        lastWebRevision = -1
+        CATransaction.commit()
+    }
+
+    // MARK: Mouse
+
+    private func global(_ e: NSEvent) -> Vec2 {
+        guard let w = window else { return .zero }
+        let p = w.convertPoint(toScreen: e.locationInWindow)
+        return Vec2(Double(p.x), Double(p.y))
+    }
+
+    override func mouseDown(with e: NSEvent) { interaction?.overlayMouseDown(at: global(e)) }
+    override func mouseDragged(with e: NSEvent) { interaction?.overlayMouseDragged(to: global(e)) }
+    override func mouseUp(with e: NSEvent) { interaction?.overlayMouseUp(at: global(e)) }
+    override func mouseMoved(with e: NSEvent) { interaction?.overlayMouseMoved(at: global(e)) }
+    override func rightMouseDown(with e: NSEvent) { interaction?.overlayRightMouseDown(at: global(e), event: e, view: self) }
+}

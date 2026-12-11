@@ -1,0 +1,204 @@
+# Architettura
+
+## Obiettivi che guidano le scelte
+
+1. Il ragno deve sembrare vivo: anatomia credibile, locomozione procedurale, comportamenti coerenti.
+2. Non deve mai disturbare: click-through preciso, consumo minimo quando è fermo, zero lavoro quando è nascosto.
+3. Prestazioni e privacy fanno parte del prodotto: tutto locale, percezione del desktop minima e disattivabile.
+
+## Moduli
+
+```mermaid
+graph TD
+    App[AracneApp<br/>main.swift] --> Kit
+    subgraph Kit[AracneKit · AppKit/SwiftUI]
+        AD[AppDelegate] --> GC[GameController]
+        AD --> SB[StatusBarController]
+        AD --> Nest[Nest · SwiftUI]
+        AD --> Set[Settings · SwiftUI]
+        GC --> OM[OverlayManager]
+        OM --> OW[OverlayWindow × display]
+        OW --> OV[OverlayView · CALayer]
+        GC --> FS[FrameScheduler · CADisplayLink]
+        GC --> WO[WindowObserver]
+        GC --> SM[SystemMonitor]
+        GC --> SE[SoundEngine]
+        GC --> ML[MediaLibrary]
+        GC --> NT[Notifier]
+    end
+    Kit --> Render
+    Kit --> Core
+    subgraph Render[SpiderRender · Core Graphics]
+        SR[SpiderRenderer] ; IR[InsectRenderer] ; WR[WebRenderer] ; ScR[SceneRenderer]
+    end
+    Render --> Core
+    subgraph Core[SpiderCore · Swift puro]
+        W[World] --> BS[BehaviorSelector]
+        W --> LO[Locomotion] --> LR[LegRig · IK]
+        W --> WEB[SpiderWeb · Verlet]
+        W --> INS[Insect / InsectSpawner]
+        W --> SD[SaveData]
+        ST[SaveStore] --> SD
+        PR[Progression] ; PE[Personality]
+    end
+```
+
+| Modulo | Responsabilità | Dipendenze |
+|---|---|---|
+| `SpiderCore` | Simulazione, IA, IK, ragnatela, insetti, progressione, persistenza. Niente AppKit: testabile da solo e deterministico (PRNG con seme). | Foundation |
+| `SpiderRender` | Disegno procedurale in Core Graphics di ragno, esuvia, insetti e seta; hit testing; immagini offscreen (foto, ritratti, icona). | SpiderCore |
+| `AracneKit` | Integrazione con macOS: finestre overlay, click-through, menu bar, Nest, impostazioni, audio, sensori del desktop, ciclo di vita. | SpiderCore, SpiderRender |
+| `AracneApp` | Solo `main.swift`. | AracneKit |
+
+**Stato centralizzato.** `World` possiede l'unica copia dello stato persistente (`SaveData`) e lo modifica solo lui. L'interfaccia lo legge tramite `GameController`. **Architettura a eventi:** ogni `World.update` restituisce `[WorldEvent]` (livello, muta, cattura, ragnatela…), che `GameController` traduce in effetti collaterali come suoni, foto, notifiche e salvataggi. **Dependency injection:** `AppEnvironment` costruisce i servizi (store, media, audio, notifiche, configurazione) e li passa ai componenti. **Thread:** simulazione e UI girano sul main thread (l'aggiornamento costa circa 0,1 ms in release). Il polling delle finestre gira su una coda `utility` e consegna i risultati al main thread sotto lock.
+
+## Scelte tecnologiche motivate
+
+| Esigenza | Scelta | Perché |
+|---|---|---|
+| Rendering | **CALayer per elemento + Core Graphics** | L'overlay copre l'intero schermo. SpriteKit, RealityKit e Metal ridisegnerebbero tutta la superficie a ogni frame. Qui ogni elemento (ragno, ragnatela, ogni insetto, ogni esuvia) ha un layer piccolo, ridisegnato solo se cambia; la ragnatela solo quando la fisica si muove. Core Animation compone tutto sulla GPU. Il ragno costa circa 1–2 ms di CPU per frame. |
+| 3D del ragno | **Scheletro 3D, proiezione ortografica dall'alto, ombra come indizio di profondità** | Il ragno sta su una superficie verticale (lo schermo), quindi la vista naturale è dall'alto. Le altezze di ginocchia e piedi esistono nel modello e si vedono attraverso l'ombra spostata (l'ombra del ginocchio cade lontano dal ginocchio), la luminosità dei segmenti e la scala quando viene sollevato. Un motore 3D vero aggiungerebbe costo e rischi senza un vantaggio visibile da questa angolazione. |
+| Persistenza | **JSON versionato + scritture atomiche + backup a rotazione + migrazioni** | Core Data richiede `momc` (incluso solo in Xcode) e un modello compilato. SwiftData è una dipendenza pesante per pochi KB di dati. Il JSON resta leggibile, si migra con funzioni esplicite sul dizionario grezzo e si scrive atomicamente con `Data.write(.atomic)`. |
+| Ciclo di frame | **`NSScreen.displayLink` (CADisplayLink, macOS 14)** | Sincronizzato al display, con `preferredFrameRateRange` regolato sull'attività: 60/120 fps in movimento, 30 a gesti lenti, 12–20 a riposo, 6 nel sonno. In pausa o nascosto è fermo. |
+| Audio | **AVAudioEngine con buffer sintetizzati** | Nessun asset di terze parti; il motore si avvia solo se i suoni sono attivi e si ferma dopo 8 s di silenzio. |
+| Avvio al login | **SMAppService** | API moderna, nessun helper. |
+| UI | **SwiftUI** per Nest e Impostazioni, **AppKit** per overlay e menu bar | SwiftUI per le schermate dense di dati; AppKit dove serve il controllo fine di finestre, livelli e eventi. |
+
+Nessuna dipendenza esterna.
+
+## Finestre overlay e click-through
+
+- `OverlayWindow` è una `NSPanel` con stile `.borderless + .nonactivatingPanel`, `isOpaque = false`, `backgroundColor = .clear`, senza ombra, `canBecomeKey = false` (non ruba mai il focus). Ne viene creata una per display, ricreata quando cambia la configurazione degli schermi.
+- `collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]`: visibile in tutti gli Spaces, esclusa da Exposé e da ⌘\`. `.fullScreenAuxiliary` viene aggiunto solo se l'utente disattiva "nascondi a schermo intero".
+- Livello: `.floating` (sopra le finestre) oppure `desktopIconWindow + 1` (sul desktop, dietro le finestre).
+- **Click-through dinamico**: di base `ignoresMouseEvents = true`. A ogni frame si legge `NSEvent.mouseLocation` (non richiede permessi) e si fa un hit test sulla sagoma del ragno (ellissi di corpo e cheliceri più segmenti delle zampe, con tolleranza di 4 pt). Solo la finestra sotto il cursore, e solo sopra il ragno, smette di ignorare il mouse. Gli spazi trasparenti tra le zampe lasciano passare i clic.
+- La ragnatela non cattura mai i clic. Il taglio dei fili usa un monitor globale di `leftMouseDragged`, che non richiede il permesso di Accessibilità e funziona anche trascinando dentro altre app.
+
+## Schermo intero e percezione del desktop
+
+`WindowObserver` interroga `CGWindowListCopyWindowInfo` una volta al secondo e legge solo `bounds`, `layer`, `ownerPID` e `alpha`, campi disponibili senza il permesso di Registrazione schermo. Ne ricava:
+- le **variazioni** (finestra apparsa, chiusa, spostata) vicino al ragno, che possono spaventarlo o incuriosirlo;
+- lo **schermo intero**: una finestra di un'altra app che coincide con il frame di un display. Funziona per app native a schermo intero, Keynote, video e giochi borderless. L'overlay di quel display viene nascosto, e se il ragno era lì la simulazione si ferma finché il desktop non torna libero.
+
+Gli Spaces a schermo intero nativi sono gestiti anche da macOS stesso (manca `.fullScreenAuxiliary`). In modalità privacy il polling è spento del tutto.
+
+Non c'è alcuna analisi visiva dello schermo: la geometria basta a ottenere tutti i comportamenti richiesti. Così il permesso di Registrazione schermo non serve mai.
+
+`SystemMonitor` sospende la simulazione e salva su sospensione del Mac, display spento, blocco schermo e cambio utente.
+
+## Locomozione e cinematica inversa
+
+Ogni zampa ha un'anatomia nel sistema del corpo (anca, posizione di riposo del piede, femore, tibia, metatarso) e uno stato (piede piantato oppure passo in corso con origine, destinazione e sollevamento).
+
+- **IK a due ossa** nel piano verticale anca–piede: il femore è il primo osso, tibia e metatarso insieme formano il secondo. Il ginocchio sta in alto (teorema del coseno). Il secondo osso viene poi diviso con una leggera flessione alla caviglia, e il ginocchio riceve un offset laterale (zampe I–II verso la testa, III–IV verso l'addome).
+- **Andatura a tetrapodi alternati**: gruppo A = L1 R2 L3 R4, gruppo B = R1 L2 R3 L4. Una zampa parte quando il piede si allontana dal bersaglio desiderato oltre una soglia che cresce con la velocità, purché i vicini e la zampa controlaterale siano a terra e l'altro gruppo non stia camminando. A terra restano sempre almeno 5 zampe (verificato nei test).
+- Il bersaglio anticipa velocità e rotazione. Durata, lunghezza e altezza del passo si adattano alla velocità. Da fermo, le zampe fuori posto si sistemano una alla volta.
+- **Corpo**: velocità e rotazione hanno accelerazione e velocità angolare limitate; se il bersaglio è alle spalle, il ragno prima si gira. L'altezza delle anche dipende da accovacciamento, allerta e numero di piedi a terra, con un leggero respiro. L'addome ritarda nelle curve.
+- **Modalità fisiche**: a terra, in mano (le zampe si agitano), salto balistico, pendolo sul filo di seta (caduta, poi oscillazione e risalita).
+- **Posture** sovrapponibili: accovacciato prima del balzo, zampe anteriori sollevate, pulizia (zampe I sui cheliceri, zampe IV sull'addome), zampe raccolte nel sonno e nella muta.
+
+## Motore comportamentale
+
+Macchina a stati con selezione per utilità:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Idle
+    state "Comportamenti volontari (punteggio)" as V {
+        Idle --> Walking
+        Idle --> Exploring
+        Idle --> WatchingCursor
+        WatchingCursor --> ChasingCursor
+        Idle --> Hunting
+        Idle --> Resting
+        Resting --> Sleeping
+        Idle --> BuildingWeb
+        BuildingWeb --> ClimbingWeb : tela completata
+        ClimbingWeb --> Resting : al mozzo
+        Idle --> Grooming
+        Idle --> Hanging
+        Idle --> Molting : muta in sospeso
+    }
+    Hunting --> Attacking : a tiro / preda nella tela
+    Attacking --> Eating : catturata
+    Attacking --> Idle : mancata
+    Eating --> Idle
+    V --> Startled : cursore veloce, tocco, finestra vicina
+    Startled --> Escaping : paura > 0.4
+    Escaping --> Idle : paura passata
+    V --> Held : trascinato
+    Held --> Falling : rilasciato
+    Falling --> Hanging : il filo si tende
+    Hanging --> Idle : risale e si aggrappa
+```
+
+- `BehaviorSelector.score(state, input)` è una funzione pura, quindi testabile, che restituisce l'utilità di ogni stato volontario oppure `nil` se le condizioni d'ingresso non valgono. Gli input sono fame, energia, paura, noia, personalità, sonnolenza circadiana (dipende dalla notturnità), inattività dell'utente, cursore (distanza, velocità, "somiglianza a una preda"), insetti, stato della tela e muta in sospeso.
+- **Priorità** a livelli (`tier`): riflessi fisici (in mano, caduta) > reazioni (spavento, fuga) > sequenze impegnate (muta, attacco, pasto, appeso) > comportamenti volontari. Gli stati impegnati arrivano sempre fino alla fine.
+- **Uscita e transizioni**: rivalutazione ogni 0,4 s con isteresi di 0,12, durata minima per stato, cooldown dopo l'uscita (ad esempio non insegue il cursore più di una volta ogni 25 s). Ogni stato ha anche condizioni di uscita proprie (arrivo, timeout, preda persa, energia recuperata…).
+- **Personalità**: `Personality.derive(from: BehaviorStats)` è un rapporto bayesiano tra prove a favore e contro, con un prior neutro, quindi pochi eventi non bastano a portare un tratto all'estremo. Le prove sono vere: fughe dal cursore, avvicinamenti, prede ignorate, tempo attivo di notte e di giorno, coccole, finestre indagate.
+
+## Ragnatela
+
+`SpiderWeb` genera un piano a partire da un seme: 11–15 raggi, 11–16 giri di spirale e 5 ancoraggi. La sequenza di costruzione (`BuildStep`) è quella reale: ancoraggi, cornice, raggi, collegamento al mozzo, spirale di cattura dall'esterno verso l'interno, filo di sicurezza. Il ragno percorre ogni passo nodo per nodo e il filo appare dietro le filiere. La fisica usa Verlet con vincoli solo di trazione (la seta non spinge), una lieve memoria della forma per i nodi ben collegati e la gravità per i frammenti. La simulazione va **in sospensione** quando la tela è ferma, così non costa CPU. Il seme più il progresso più i fili rotti (`WebBlueprint`) bastano a ricostruirla dopo il riavvio.
+
+## Persistenza
+
+`~/Library/Application Support/Aracne/`:
+
+```
+save.json            stato completo (schemaVersion)
+Backups/             un backup al giorno, ultimi 10
+Photos/*.png         album
+Molts/*.png          esuvie
+```
+
+- Scrittura atomica: file temporaneo e rename. Salvataggio ogni 60 s, 2 s dopo gli eventi importanti, alla sospensione e all'uscita.
+- Un file corrotto viene messo in quarantena (`save.corrupted-*.json`) e si riparte dall'ultimo backup leggibile. Uno schema più nuovo dell'app viene rifiutato senza sovrascriverlo.
+- Le migrazioni (`SaveMigration`) sono funzioni sul dizionario JSON grezzo, eseguite in sequenza fino a `currentSchemaVersion`.
+- **Tempo offline**: nessun XP, nessuna età, nessuna crescita. La fame sale al massimo del 25% e il ragno recupera energia.
+
+## Modello dati
+
+```mermaid
+classDiagram
+    SaveData *-- SpiderRecord
+    SaveData *-- BehaviorStats
+    SaveData *-- AppSettings
+    SaveData *-- "0..*" MoltRecord
+    SaveData *-- "0..*" PhotoRecord
+    SaveData *-- "0..6" BestiaryEntry
+    SaveData *-- "0..*" HistoryEvent
+    SaveData *-- "0..1" WebBlueprint
+    class SaveData { schemaVersion; calendar: [giorno: secondi]; lastSessionEnd; lastPosition }
+    class SpiderRecord { id; name; birthDate; appearanceSeed; totalXP; activeSeconds; moltCount; pendingMolt; hunger; energy }
+    class BehaviorStats { secondsInState; contatori di eventi }
+    class MoltRecord { moltNumber; level; sizeFactor; materialName; imageFile }
+    class BestiaryEntry { species; encounters; captures; firstCapture }
+```
+
+## Struttura delle cartelle
+
+```
+Package.swift
+Sources/
+  SpiderCore/   Math · Config · Logging · Model · Persistence · Progression · Behavior · Locomotion · Web · Insects · World
+  SpiderRender/ SpiderAppearance · SpiderRenderer · InsectRenderer · WebRenderer · SceneRenderer
+  AracneKit/    App · Engine · Overlay · Desktop · MenuBar · Nest · Settings · Audio · Photos · System
+  AracneApp/    main.swift
+Tests/SpiderCoreTests/
+Resources/      Info.plist · Aracne.entitlements · version.env
+Scripts/        test.sh · build_app.sh · make_dmg.sh · notarize.sh · uninstall.sh
+```
+
+## Logging ed errori
+
+`os.Logger` con subsystem `app.aracne.Aracne` e categorie app, simulation, behavior, persistence, desktop, render, audio (visibili in Console.app). Gli errori di I/O vengono registrati e non bloccano mai la simulazione. Una muta, un salvataggio o una foto non riusciti non perdono stato.
+
+## Limiti noti e alternative scelte
+
+| Limite | Conseguenza | Soluzione adottata |
+|---|---|---|
+| Il fotorealismo vero richiede asset scolpiti e texture da un 3D artist | Il disegno procedurale non può arrivarci | Anatomia corretta, peluria, pattern, ombre di profondità e variazioni per seme e muta: credibile e non cartoon. Il renderer è isolato e si può sostituire. |
+| macOS non espone la "superficie" delle altre finestre senza Registrazione schermo | Il ragno non può arrampicarsi sul contenuto delle finestre | Usa solo la geometria; in modalità desktop si nasconde dietro le finestre. |
+| Rilevare lo schermo intero è un'euristica | Una finestra non nativa grande quanto il display viene trattata come schermo intero | Comportamento voluto (presentazioni, giochi); disattivabile nelle Impostazioni. |
+| Nella macchina di sviluppo c'erano solo i Command Line Tools | Niente `.xcodeproj` generato | Il progetto è un pacchetto Swift, che Xcode apre direttamente (`open Package.swift`). La build dell'app passa da `Scripts/build_app.sh`. |

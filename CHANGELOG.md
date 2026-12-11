@@ -1,0 +1,17 @@
+# Changelog
+
+## [1.0.0] — 2026-12-11
+
+Prima versione.
+
+### Aggiunto
+- Ragno procedurale con otto zampe in IK, andatura a tetrapodi, posture, salti, caduta e oscillazione sul filo di seta.
+- Motore comportamentale con 19 stati e personalità derivata dai comportamenti registrati.
+- Ragnatela orbicolare tessuta filo per filo, con fisica Verlet, rottura e riparazione.
+- Sei specie di insetti con caccia completa: individuazione, avvicinamento, agguato, balzo, cattura, avvolgimento nella seta, pasto.
+- XP e livelli senza tetto, mute con esuvia, crescita.
+- Overlay trasparente multi-monitor con click-through preciso, Spaces, nascondimento automatico a schermo intero, reazione alle finestre.
+- Nest: dashboard, calendario, profilo comportamentale, bestiario, album fotografico, collezione delle mute.
+- Menu bar, Impostazioni in 9 categorie, modalità privacy, suoni sintetizzati, notifiche opzionali, avvio al login.
+- Persistenza JSON atomica con backup giornalieri, quarantena dei file corrotti e migrazioni.
+- Script per app Universal, DMG, notarizzazione e disinstallazione. 59 test automatici.
