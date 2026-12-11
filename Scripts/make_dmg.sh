@@ -11,7 +11,12 @@ STAGE="$(mktemp -d)"
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 rm -f "$DMG"
-hdiutil create -volname "Aracne $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO -imagekey zlib-level=9 -ov "$DMG"
+# hdiutil occasionally fails with "Resource busy" on CI runners: retry.
+for attempt in 1 2 3 4 5; do
+  hdiutil create -volname "Aracne $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO -imagekey zlib-level=9 -ov "$DMG" && break
+  [ "$attempt" = 5 ] && exit 1
+  echo "hdiutil failed, retrying ($attempt)"; sleep $((attempt * 3))
+done
 rm -rf "$STAGE"
 if [ -n "${SIGN_IDENTITY:-}" ]; then codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG"; fi
 hdiutil verify "$DMG"

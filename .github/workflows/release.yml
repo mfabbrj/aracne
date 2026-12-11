@@ -10,16 +10,19 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
 
       - name: Toolchain
-        run: swift --version
+        run: |
+          xcodebuild -version
+          swift --version
+          xcrun --show-sdk-version
 
       - name: Build app (Universal)
         run: ./Scripts/build_app.sh
@@ -39,11 +42,13 @@ jobs:
             echo "**Installazione:** apri il DMG e trascina Aracne in Applicazioni. L'app non è notarizzata: al primo avvio vai in Impostazioni di Sistema → Privacy e sicurezza → Apri comunque."
           } >> notes.md
           cat notes.md
+          echo "TAG=v$VERSION" >> "$GITHUB_ENV"
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aracne ${{ github.ref_name }}
+          tag_name: ${{ env.TAG }}
+          name: Aracne ${{ env.TAG }}
           body_path: notes.md
           files: dist/Aracne-*.dmg
           make_latest: true
