@@ -6,7 +6,8 @@ App nativa per macOS (Swift, AppKit, SwiftUI, Core Animation, Core Graphics). Ne
 
 ## Funzionalità
 
-- **Due stili**: *Carino (arcade)*, predefinito, con corpo tondo, occhi grandi ed espressivi che seguono il cursore, battito di ciglia ed espressioni legate all'umore; oppure *Realistico*.
+- **Tre stili**: *Pixel* (predefinito), una pixel art nitida ancorata alla griglia del desktop; *Morbido*, lo stesso disegno con contorni lisci; *Realistico*. Gli occhi seguono il cursore e le prede, sbattono le palpebre e cambiano con l'umore.
+- **Personalizzazione**: nel Nido, sezione *Personalizza*, si scelgono palette, motivo dell'addome, grandezza degli occhi, lunghezza delle zampe, corporatura, contorno, guance e grandezza dei pixel, con anteprima dal vivo.
 - **Ragno procedurale credibile**: otto zampe articolate (coxa, femore, tibia, metatarso) con cinematica inversa a due ossa, andatura a tetrapodi alternati, ombre che rivelano l'arco delle zampe, peluria, pattern del folium, otto occhi, cheliceri e pedipalpi animati.
 - **Motore comportamentale**: macchina a stati con selezione a utilità e 19 stati (idle, cammina, esplora, osserva/insegue il cursore, caccia, attacco, mangia, riposa, dorme, tesse, si arrampica, appeso al filo, pulizia, spavento, fuga, muta, in mano, caduta). Le scelte dipendono da fame, energia, paura, noia, ora del giorno e personalità.
 - **Personalità emergente**: curiosità, aggressività, timidezza, attività, propensione alla caccia, interesse per il cursore e attività notturna vengono calcolate da contatori di eventi reali, non da valori casuali.
@@ -14,7 +15,7 @@ App nativa per macOS (Swift, AppKit, SwiftUI, Core Animation, Core Graphics). Ne
 - **Insetti**: moscerino, zanzara, mosca, falena, farfalla notturna e lucciola, ognuno con stile di volo, rarità e valore nutritivo propri. Compaiono solo durante il tempo attivo e possono restare impigliati nella tela.
 - **Crescita**: XP e livelli senza tetto massimo, mute con esoscheletro abbandonato sul desktop, ragno pallido e morbido subito dopo la muta.
 - **Integrazione con macOS**: una finestra overlay trasparente per ogni monitor, click-through dinamico (cattura il mouse solo sopra la sagoma del ragno), Spaces, Retina, si nasconde da solo con le app a schermo intero, reagisce alle finestre che compaiono vicino a lui.
-- **Nest**: dashboard, calendario delle presenze, profilo comportamentale, bestiario con sagome, album fotografico (automatico e manuale), collezione delle mute, nome personalizzato.
+- **Nest**: dashboard, personalizzazione dell'aspetto, calendario delle presenze, profilo comportamentale, bestiario con sagome, album fotografico (automatico e manuale), collezione delle mute, nome personalizzato.
 - **Menu bar** per controllare tutto senza aprire finestre; **Impostazioni** in 9 categorie.
 - **Privacy**: legge solo la geometria delle finestre, mai titoli o contenuti. Nessuna cattura dello schermo, nessun keylogging. La modalità privacy spegne ogni percezione del desktop.
 

@@ -1,0 +1,149 @@
+import SwiftUI
+import SpiderCore
+import SpiderRender
+
+extension SpiderStyle {
+    var title: String {
+        switch self {
+        case .pixel: return "Pixel"
+        case .cute: return "Morbido"
+        case .realistic: return "Realistico"
+        }
+    }
+}
+
+extension SpiderPattern {
+    var title: String {
+        switch self {
+        case .none: return "Nessuno"
+        case .spots: return "Puntini"
+        case .stripes: return "Strisce"
+        case .chevrons: return "Frecce"
+        case .heart: return "Cuore"
+        }
+    }
+}
+
+extension EyeSize {
+    var title: String {
+        switch self {
+        case .small: return "Piccoli"
+        case .medium: return "Medi"
+        case .large: return "Grandi"
+        }
+    }
+}
+
+struct CustomizeView: View {
+    @ObservedObject var nest: NestModel
+    @ObservedObject var model: SettingsModel
+
+    private var stylised: Bool { model.settings.spiderStyle != .realistic }
+
+    var body: some View {
+        SectionPage(title: "Personalizza", subtitle: "Scegli l'aspetto del ragno: le modifiche si vedono subito sul desktop.") {
+            HStack(alignment: .top, spacing: 24) {
+                preview
+                VStack(alignment: .leading, spacing: 16) {
+                    Card {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Stile").font(.headline)
+                            Picker("Stile", selection: model.binding(\.spiderStyle)) {
+                                ForEach(SpiderStyle.allCases, id: \.self) { Text($0.title).tag($0) }
+                            }
+                            .pickerStyle(.segmented)
+                            .labelsHidden()
+                            if model.settings.spiderStyle == .pixel {
+                                LabeledSlider(title: "Grandezza dei pixel", value: model.binding(\.look.pixelSize), range: 1...4,
+                                              format: { "\(String(format: "%.1f", $0)) pt" })
+                            }
+                            if !stylised {
+                                Text("Lo stile realistico ha colori e disegni naturali che cambiano con le mute.")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    Card { colors }.disabled(!stylised).opacity(stylised ? 1 : 0.5)
+                    Card { shape }.disabled(!stylised).opacity(stylised ? 1 : 0.5)
+                    HStack {
+                        Spacer()
+                        Button("Ripristina aspetto predefinito") { model.settings.look = SpiderLook() }
+                    }
+                }
+                .frame(maxWidth: 420)
+            }
+        }
+        .onAppear { model.reload() }
+    }
+
+    private var preview: some View {
+        let s = model.settings
+        let pose = SceneRenderer.standingPose(seed: nest.save.spider.appearanceSeed, moltCount: nest.save.spider.moltCount,
+                                              scale: 1.6, style: s.spiderStyle, look: s.look)
+        let img = SceneRenderer.image(of: pose, pixelSize: 520).map { NSImage(cgImage: $0, size: NSSize(width: 260, height: 260)) }
+        return VStack(spacing: 8) {
+            Group {
+                if let img { Image(nsImage: img).interpolation(.none) } else { Color.clear }
+            }
+            .frame(width: 260, height: 260)
+            .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            Text(nest.displayName).font(.headline)
+        }
+    }
+
+    private var colors: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Colori").font(.headline)
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(64), spacing: 8), count: 5), alignment: .leading, spacing: 8) {
+                swatch(index: -1)
+                ForEach(0..<SpiderPalettes.count, id: \.self) { swatch(index: $0) }
+            }
+            Picker("Motivo", selection: model.binding(\.look.pattern)) {
+                ForEach(SpiderPattern.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            Toggle("Contorno scuro", isOn: model.binding(\.look.outline))
+            Toggle("Guance colorate", isOn: model.binding(\.look.blush))
+        }
+    }
+
+    private var shape: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Forma").font(.headline)
+            Picker("Occhi", selection: model.binding(\.look.eyeSize)) {
+                ForEach(EyeSize.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            LabeledSlider(title: "Lunghezza delle zampe", value: model.binding(\.look.legLength), range: 0.75...1.1,
+                          format: { "\(Int(($0 * 100).rounded())) %" })
+            LabeledSlider(title: "Corporatura", value: model.binding(\.look.chubbiness), range: 0.9...1.2,
+                          format: { "\(Int(($0 * 100).rounded())) %" })
+        }
+    }
+
+    private func swatch(index: Int) -> some View {
+        let auto = index < 0
+        let i = auto ? SpiderPalettes.automaticIndex(seed: nest.save.spider.appearanceSeed) : index
+        let c = SpiderPalettes.colors(i)
+        let selected = model.settings.look.paletteIndex == index
+        return Button {
+            model.settings.look.paletteIndex = index
+        } label: {
+            VStack(spacing: 4) {
+                ZStack {
+                    Circle().fill(color(c.body))
+                    Circle().fill(color(c.accent)).frame(width: 12, height: 12).offset(x: 8, y: 8)
+                    if auto { Image(systemName: "dice").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white) }
+                }
+                .frame(width: 32, height: 32)
+                .overlay(Circle().stroke(selected ? Color.accentColor : color(c.outline), lineWidth: selected ? 3 : 1.5))
+                Text(auto ? "Automatico" : SpiderPalettes.name(index)).font(.caption2).lineLimit(1)
+            }
+            .frame(width: 64)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(auto ? "Colori automatici" : "Colori \(SpiderPalettes.name(index))")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func color(_ c: RGBA) -> Color { Color(.sRGB, red: c.r, green: c.g, blue: c.b, opacity: c.a) }
+}

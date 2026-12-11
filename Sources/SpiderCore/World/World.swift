@@ -89,7 +89,7 @@ public final class World {
         let scale = save.settings.spiderScale * save.spider.growth
         targetScale = scale
         body = Locomotion(position: start, heading: rng.range(-.pi, .pi), scale: scale, config: config, seed: save.spider.appearanceSeed)
-        body.rig.legScale = World.legScale(for: save.settings.spiderStyle)
+        body.rig.legScale = World.legScale(style: save.settings.spiderStyle, look: save.settings.look)
         body.rig.reset(position: start, heading: body.heading, scale: scale)
         if let bp = save.web, terrain.contains(bp.hub) {
             web = SpiderWeb(blueprint: bp, config: config)
@@ -113,6 +113,7 @@ public final class World {
                    appearanceSeed: save.spider.appearanceSeed, moltCount: save.spider.moltCount,
                    isExuvia: false, eyesShine: state == .sleeping ? 0.4 : 1)
         p.style = save.settings.spiderStyle
+        p.look = save.settings.look
         p.expression = expression
         p.lookAngle = lookAngle
         p.lookAmount = lookAmount
@@ -179,15 +180,15 @@ public final class World {
         let old = save.settings
         save.settings = settings
         targetScale = settings.spiderScale * save.spider.growth
-        body.rig.legScale = World.legScale(for: settings.spiderStyle)
-        if old.spiderScale != settings.spiderScale || old.spiderStyle != settings.spiderStyle {
+        body.rig.legScale = World.legScale(style: settings.spiderStyle, look: settings.look)
+        if old.spiderScale != settings.spiderScale || old.spiderStyle != settings.spiderStyle || old.look.legLength != settings.look.legLength {
             body.scale = targetScale
             body.rig.reset(position: body.position, heading: body.heading, scale: body.scale)
         }
         if !settings.insectsEnabled { insects.removeAll { $0.isCatchable && !$0.isStuck } }
     }
 
-    public static func legScale(for style: SpiderStyle) -> Double { style == .cute ? 0.85 : 1 }
+    public static func legScale(style: SpiderStyle, look: SpiderLook) -> Double { style == .realistic ? 1 : look.legLength }
 
     public func setTerrain(_ t: Terrain) {
         terrain = t

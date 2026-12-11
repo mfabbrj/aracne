@@ -2,12 +2,13 @@ import SwiftUI
 import SpiderCore
 
 enum NestSection: String, CaseIterable, Identifiable {
-    case dashboard, calendar, personality, bestiary, album, molts
+    case dashboard, customize, calendar, personality, bestiary, album, molts
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .dashboard: return "Dashboard"
+        case .customize: return "Personalizza"
         case .calendar: return "Calendario"
         case .personality: return "Personalità"
         case .bestiary: return "Bestiario"
@@ -19,6 +20,7 @@ enum NestSection: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .dashboard: return "square.grid.2x2"
+        case .customize: return "paintbrush"
         case .calendar: return "calendar"
         case .personality: return "brain.head.profile"
         case .bestiary: return "ladybug"
@@ -30,6 +32,7 @@ enum NestSection: String, CaseIterable, Identifiable {
 
 struct NestView: View {
     @ObservedObject var model: NestModel
+    let settings: SettingsModel
     // Explicit State (not the @State macro) so the code builds with any SwiftUI toolchain.
     private let _section = State<NestSection?>(initialValue: .dashboard)
     private var section: NestSection? { get { _section.wrappedValue } nonmutating set { _section.wrappedValue = newValue } }
@@ -44,6 +47,7 @@ struct NestView: View {
             Group {
                 switch section ?? .dashboard {
                 case .dashboard: DashboardView(model: model)
+                case .customize: CustomizeView(nest: model, model: settings)
                 case .calendar: PresenceCalendarView(model: model)
                 case .personality: PersonalityView(model: model)
                 case .bestiary: BestiaryView(model: model)

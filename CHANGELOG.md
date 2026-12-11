@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.0] — 2026-12-11
+
+### Aggiunto
+- Stile **Pixel**, ora predefinito: il ragno è disegnato su una griglia di pixel ancorata al desktop (niente sfarfallio mentre cammina), senza antialiasing, con contorno di un pixel attorno alla sagoma e ingrandimento senza interpolazione. La grandezza dei pixel va da 1 a 4 pt.
+- Nido → **Personalizza**, con anteprima dal vivo: stile (Pixel, Morbido, Realistico), nove palette con nome più la scelta automatica, motivo dell'addome (nessuno, puntini, strisce, frecce, cuore), occhi piccoli/medi/grandi, lunghezza delle zampe, corporatura, contorno, guance colorate, grandezza dei pixel, ripristino.
+- Le impostazioni dell'aspetto (`SpiderLook`) si salvano con le altre, con decodifica tollerante e valori limitati agli intervalli validi.
+
+### Modificato
+- Il disegno stilizzato è meno "arcade": occhi piccoli e lucidi con il secondo paio visibile, zampe dritte a due segmenti con bande chiare, niente guance per default, motivo a frecce, palette più naturali (Bosco, Notte, Cenere, Ruggine, Muschio…). Lo stile carino diventa "Morbido".
+- Impostazioni → Aspetto offre i tre stili.
+
 ## [1.1.0] — 2026-12-11
 
 ### Aggiunto

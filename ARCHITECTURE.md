@@ -99,7 +99,7 @@ Ogni zampa ha un'anatomia nel sistema del corpo (anca, posizione di riposo del p
 
 ## Stili grafici
 
-`SpiderPose.style` sceglie il renderer: `CuteSpiderRenderer` (arcade, predefinito) oppure il renderer realistico. Lo stile arriva dalle impostazioni attraverso `World.pose`, quindi overlay, foto, ritratti, esuvie e icona restano coerenti. Lo stile carino usa anche `expression`, `lookAngle`/`lookAmount` (sguardo verso la preda o il cursore), `blink` e `bounce` (squash & stretch), calcolati nel `World`. Le zampe più corte non sono un trucco grafico: `LegRig.legScale` accorcia ossa e posizioni di riposo, così IK e andatura restano corrette.
+`SpiderPose.style` sceglie il renderer: `PixelSpiderRenderer` (predefinito), `CuteSpiderRenderer` ("Morbido") oppure il renderer realistico. Il renderer pixel riusa il disegno stilizzato: lo rasterizza senza antialiasing in una bitmap a bassa risoluzione la cui griglia è ancorata alle coordinate del desktop (multipli di `look.pixelSize`), aggiunge un contorno di un pixel attorno alla sagoma e la disegna con `interpolationQuality = .none`. `SpiderPose.look` (`SpiderLook` nelle impostazioni) porta palette, motivo, occhi, corporatura, contorno, guance e grandezza dei pixel; `look.legLength` diventa `LegRig.legScale`. Lo stile arriva dalle impostazioni attraverso `World.pose`, quindi overlay, foto, ritratti, esuvie e icona restano coerenti. Lo stile carino usa anche `expression`, `lookAngle`/`lookAmount` (sguardo verso la preda o il cursore), `blink` e `bounce` (squash & stretch), calcolati nel `World`. Le zampe più corte non sono un trucco grafico: `LegRig.legScale` accorcia ossa e posizioni di riposo, così IK e andatura restano corrette.
 
 ## Motore comportamentale
 

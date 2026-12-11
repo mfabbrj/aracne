@@ -37,15 +37,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let c = GameController(env: env)
         controller = c
 
+        let sm = SettingsModel(controller: c)
+        settingsModel = sm
+
         let nm = NestModel(controller: c)
         nestModel = nm
-        let nestWC = HostedWindowController(title: "Nest", size: NSSize(width: 960, height: 680), resizable: true) { NestView(model: nm) }
-        nestWC.onShow = { nm.activate() }
+        let nestWC = HostedWindowController(title: "Nest", size: NSSize(width: 960, height: 680), resizable: true) { NestView(model: nm, settings: sm) }
+        nestWC.onShow = { nm.activate(); sm.reload() }
         nestWC.onClose = { nm.deactivate() }
         nest = nestWC
 
-        let sm = SettingsModel(controller: c)
-        settingsModel = sm
         let settingsWC = HostedWindowController(title: "Impostazioni", size: NSSize(width: 600, height: 430), resizable: false) { SettingsView(model: sm) }
         settingsWC.onShow = { sm.reload() }
         settingsWindow = settingsWC

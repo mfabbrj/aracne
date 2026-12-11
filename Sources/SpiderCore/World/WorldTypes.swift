@@ -85,6 +85,7 @@ public struct SpiderPose: Sendable {
     public var isExuvia: Bool
     public var eyesShine: Double
     public var style: SpiderStyle = .realistic
+    public var look = SpiderLook()
     public var expression: SpiderExpression = .neutral
     /// Gaze relative to the heading (radians), and how far the pupils travel (0...1).
     public var lookAngle: Double = 0

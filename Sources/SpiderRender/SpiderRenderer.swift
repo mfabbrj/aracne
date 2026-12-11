@@ -16,7 +16,11 @@ public enum SpiderRenderer {
     static let abdRadii = Vec2(14.5, 10.8)
 
     public static func draw(_ pose: SpiderPose, in ctx: CGContext, shadow: Bool = true) {
-        if pose.style == .cute { CuteSpiderRenderer.draw(pose, in: ctx, shadow: shadow); return }
+        switch pose.style {
+        case .pixel: PixelSpiderRenderer.draw(pose, in: ctx, shadow: shadow); return
+        case .cute: CuteSpiderRenderer.draw(pose, in: ctx, shadow: shadow); return
+        case .realistic: break
+        }
         let base = pose.isExuvia ? SpiderAppearance.exuvia(seed: pose.appearanceSeed)
                                  : SpiderAppearance(seed: pose.appearanceSeed, moltCount: pose.moltCount)
         let look = pose.isExuvia ? base : base.tinted(teneral: pose.teneral, premolt: pose.premolt)
@@ -427,7 +431,7 @@ public enum SpiderRenderer {
 
     /// Pixel-accurate-enough test against the drawn silhouette (body + legs), in world space.
     public static func hitTest(_ pose: SpiderPose, point p: Vec2, tolerance: Double = 3) -> Bool {
-        if pose.style == .cute { return CuteSpiderRenderer.hitTest(pose, point: p, tolerance: tolerance) }
+        if pose.style != .realistic { return CuteSpiderRenderer.hitTest(pose, point: p, tolerance: tolerance) }
         let s = pose.scale * (1 + pose.elevation * 0.09)
         let local = (p - pose.position).rotated(by: -pose.heading) / s
         func inEllipse(_ c: Vec2, _ r: Vec2) -> Bool {

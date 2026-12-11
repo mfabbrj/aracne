@@ -44,11 +44,11 @@ final class NestModel: ObservableObject {
         state = w.state
         isRunning = controller.isRunning
         displayName = controller.displayName
-        let style = save.settings.spiderStyle
-        let key = "\(save.spider.appearanceSeed)-\(save.spider.moltCount)-\(style.rawValue)"
+        let style = save.settings.spiderStyle, look = save.settings.look
+        let key = "\(save.spider.appearanceSeed)-\(save.spider.moltCount)-\(style.rawValue)-\(look)"
         if key != portraitKey {
             portraitKey = key
-            let pose = SceneRenderer.standingPose(seed: save.spider.appearanceSeed, moltCount: save.spider.moltCount, scale: 1.6, style: style)
+            let pose = SceneRenderer.standingPose(seed: save.spider.appearanceSeed, moltCount: save.spider.moltCount, scale: 1.6, style: style, look: look)
             portrait = SceneRenderer.image(of: pose, pixelSize: 560).map { NSImage(cgImage: $0, size: NSSize(width: 280, height: 280)) }
         }
     }

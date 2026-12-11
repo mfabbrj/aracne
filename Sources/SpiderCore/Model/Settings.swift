@@ -6,8 +6,45 @@ public enum WindowLayerMode: String, Codable, CaseIterable, Sendable {
 }
 
 public enum SpiderStyle: String, Codable, CaseIterable, Sendable {
-    case cute        // arcade: round, big expressive eyes, chubby legs
+    case pixel       // the stylised design rendered on a coarse pixel grid
+    case cute        // smooth stylised design: round body, expressive eyes
     case realistic   // naturalistic: hairs, folium pattern, eight small eyes
+}
+
+public enum SpiderPattern: String, Codable, CaseIterable, Sendable {
+    case none, spots, stripes, chevrons, heart
+}
+
+public enum EyeSize: String, Codable, CaseIterable, Sendable {
+    case small, medium, large
+}
+
+/// User customisation of the stylised (pixel / cute) spider.
+public struct SpiderLook: Codable, Equatable, Sendable {
+    public var paletteIndex = -1          // -1 = derived from the spider's seed
+    public var pattern: SpiderPattern = .chevrons
+    public var eyeSize: EyeSize = .small
+    public var legLength = 0.95           // 0.75 ... 1.1
+    public var chubbiness = 1.0           // 0.9 ... 1.2
+    public var outline = true
+    public var blush = false
+    public var pixelSize = 2.0            // points per pixel, 1 ... 4
+
+    public init() {}
+
+    public init(from decoder: Decoder) throws {
+        let d = SpiderLook()
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func v<T: Decodable>(_ k: CodingKeys, _ def: T) -> T { (try? c.decodeIfPresent(T.self, forKey: k)) ?? def }
+        paletteIndex = v(.paletteIndex, d.paletteIndex)
+        pattern = v(.pattern, d.pattern)
+        eyeSize = v(.eyeSize, d.eyeSize)
+        legLength = v(.legLength, d.legLength).clamped(0.75, 1.1)
+        chubbiness = v(.chubbiness, d.chubbiness).clamped(0.9, 1.2)
+        outline = v(.outline, d.outline)
+        blush = v(.blush, d.blush)
+        pixelSize = v(.pixelSize, d.pixelSize).clamped(1, 4)
+    }
 }
 
 public enum EnergyMode: String, Codable, CaseIterable, Sendable {
@@ -35,7 +72,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var webOpacity = 0.85             // 0 ... 1
     public var layerMode: WindowLayerMode = .aboveWindows
     public var showShadow = true
-    public var spiderStyle: SpiderStyle = .cute
+    public var spiderStyle: SpiderStyle = .pixel
+    public var look = SpiderLook()
 
     // Behavior
     public var movementSpeed = 1.0           // 0.5 ... 1.6
@@ -87,6 +125,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         layerMode = v(.layerMode, d.layerMode)
         showShadow = v(.showShadow, d.showShadow)
         spiderStyle = v(.spiderStyle, d.spiderStyle)
+        look = v(.look, d.look)
         movementSpeed = v(.movementSpeed, d.movementSpeed)
         randomAnimationFrequency = v(.randomAnimationFrequency, d.randomAnimationFrequency)
         webBuildingEnabled = v(.webBuildingEnabled, d.webBuildingEnabled)
