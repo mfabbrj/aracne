@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.6] — 2026-12-11
+
+### Fixed
+- Settings: clicking a section in the sidebar did nothing, so only General was reachable. The sidebar now uses plain buttons and every section opens.
+
+### Corretto
+- Impostazioni: cliccando una sezione nella barra laterale non succedeva nulla, quindi si vedeva solo Generale. Ora la barra usa semplici pulsanti e ogni sezione si apre.
+
 ## [1.3.5] — 2026-12-11
 
 ### Changed

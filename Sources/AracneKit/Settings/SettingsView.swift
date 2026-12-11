@@ -64,11 +64,28 @@ struct SettingsView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            List(Pane.allCases, selection: _pane.projectedValue) { p in
-                Label(p.title, systemImage: p.symbol).tag(Optional(p))
+            // Plain buttons rather than List(selection:), which ignored clicks in this window.
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(Pane.allCases) { p in
+                    let on = (_pane.wrappedValue ?? .general) == p
+                    Button { _pane.wrappedValue = p } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: p.symbol).frame(width: 18)
+                            Text(p.title)
+                        }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 10).padding(.vertical, 6)
+                            .foregroundStyle(on ? Color.white : Color.primary)
+                            .background(RoundedRectangle(cornerRadius: 6).fill(on ? Color.accentColor : Color.clear))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                Spacer()
             }
-            .listStyle(.sidebar)
+            .padding(10)
             .frame(width: 190)
+            .background(Color(nsColor: .underPageBackgroundColor))
             Divider()
             VStack(alignment: .leading, spacing: 0) {
                 Text((_pane.wrappedValue ?? .general).title)
@@ -77,6 +94,7 @@ struct SettingsView: View {
                 content(_pane.wrappedValue ?? .general)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color(nsColor: .windowBackgroundColor))
         }
         .frame(width: 760, height: 500)
         .onAppear { model.reload() }
