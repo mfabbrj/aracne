@@ -64,17 +64,21 @@ enum IconRenderer {
         ctx.setAllowsAntialiasing(false)
         let s = Double(n)
         // Orb web anchored in the top-right corner, with straight sticky segments between spokes.
-        let hub = CGPoint(x: s * 0.86, y: s * 0.86)
-        let spokes = (0..<7).map { Double.pi + Double($0) * (.pi / 2) / 6 - 0.12 }
+        let hx: Double = s * 0.86, hy: Double = s * 0.86
+        let hub = CGPoint(x: hx, y: hy)
+        let step: Double = Double.pi / 12
+        let spokes: [Double] = (0..<7).map { (i: Int) -> Double in Double.pi - 0.12 + Double(i) * step }
         ctx.setStrokeColor(CGColor(srgbRed: 0.55, green: 0.40, blue: 0.28, alpha: 0.4))
         ctx.setLineWidth(1)
         for a in spokes {
             ctx.move(to: hub)
-            ctx.addLine(to: CGPoint(x: hub.x + cos(a) * s, y: hub.y + sin(a) * s))
+            let ex: Double = hx + cos(a) * s, ey: Double = hy + sin(a) * s
+            ctx.addLine(to: CGPoint(x: ex, y: ey))
         }
         for r in stride(from: 0.12, through: 0.6, by: 0.096) {
             for (i, a) in spokes.enumerated() {
-                let p = CGPoint(x: hub.x + cos(a) * s * r, y: hub.y + sin(a) * s * r)
+                let px: Double = hx + cos(a) * s * r, py: Double = hy + sin(a) * s * r
+                let p = CGPoint(x: px, y: py)
                 if i == 0 { ctx.move(to: p) } else { ctx.addLine(to: p) }
             }
         }
