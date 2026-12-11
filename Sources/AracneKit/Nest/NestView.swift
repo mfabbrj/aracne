@@ -8,12 +8,12 @@ enum NestSection: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .dashboard: return "Dashboard"
-        case .customize: return "Personalizza"
-        case .calendar: return "Calendario"
-        case .personality: return "Personalità"
-        case .bestiary: return "Bestiario"
-        case .album: return "Album"
-        case .molts: return "Mute"
+        case .customize: return tr("Personalizza", "Customize")
+        case .calendar: return tr("Calendario", "Calendar")
+        case .personality: return tr("Personalità", "Personality")
+        case .bestiary: return tr("Bestiario", "Bestiary")
+        case .album: return tr("Album", "Album")
+        case .molts: return tr("Mute", "Molts")
         }
     }
 

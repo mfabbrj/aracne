@@ -52,9 +52,10 @@ public enum Progression {
 
     /// Material descriptor for a shed exoskeleton, evolving with maturity.
     public static func moltMaterial(moltNumber: Int, seed: UInt64) -> String {
-        let materials = ["Ambra traslucida", "Seta opaca", "Bronzo pallido", "Miele cristallino",
-                         "Ossidiana fumé", "Rame antico", "Perla brunita", "Quarzo affumicato"]
-        let finishes = ["", " venata", " screziata", " lucida", " vellutata"]
+        let materials = L10n.isEnglish
+            ? ["Translucent amber", "Matte silk", "Pale bronze", "Crystal honey", "Smoky obsidian", "Antique copper", "Burnished pearl", "Smoky quartz"]
+            : ["Ambra traslucida", "Seta opaca", "Bronzo pallido", "Miele cristallino", "Ossidiana fumé", "Rame antico", "Perla brunita", "Quarzo affumicato"]
+        let finishes = L10n.isEnglish ? ["", ", veined", ", mottled", ", glossy", ", velvety"] : ["", " venata", " screziata", " lucida", " vellutata"]
         let m = materials[min(moltNumber - 1, materials.count - 1).clamped0]
         let f = finishes[Int((seed >> UInt64(moltNumber % 32)) % UInt64(finishes.count))]
         return m + f

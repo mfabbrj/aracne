@@ -26,6 +26,12 @@ public struct InsectSpawner: Sendable {
         return .gnat
     }
 
+    /// A new insect with a fresh id (games, feeding).
+    mutating func make(_ species: InsectSpecies, at p: Vec2, exit: Vec2, rng: inout SeededRandom) -> Insect {
+        defer { nextId += 1 }
+        return Insect(id: nextId, species: species, position: p, exit: exit, rng: &rng)
+    }
+
     /// Returns a new insect when one is due.
     mutating func update(dt: Double, frequency: Double, currentCount: Int, isNight: Bool,
                          terrain: Terrain, config: SimulationConfig, rng: inout SeededRandom) -> Insect? {

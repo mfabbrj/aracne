@@ -9,6 +9,13 @@ enum LoginItem {
 
     static var isEnabled: Bool { isAvailable && SMAppService.mainApp.status == .enabled }
 
+    /// The one-time automatic registration only happens for an installed copy, never for a
+    /// build folder or a mounted disk image.
+    static var isInstalled: Bool {
+        let path = Bundle.main.bundleURL.path
+        return isAvailable && (path.hasPrefix("/Applications/") || path.hasPrefix(NSHomeDirectory() + "/Applications/"))
+    }
+
     @discardableResult
     static func setEnabled(_ on: Bool) -> Bool {
         guard isAvailable else { return false }

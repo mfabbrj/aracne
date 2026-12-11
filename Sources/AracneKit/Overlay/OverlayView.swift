@@ -30,6 +30,8 @@ final class OverlayView: NSView {
     private let root = CALayer()
     private let webLayer = DrawLayer()
     private let spiderLayer = DrawLayer()
+    private let emoteLayer = DrawLayer()
+    private let hudLayer = CATextLayer()
     private let strandHalo = StrandLayer()
     private let strand = StrandLayer()
     private var insectLayers: [Int: DrawLayer] = [:]
@@ -46,7 +48,14 @@ final class OverlayView: NSView {
         wantsLayer = true
         root.isGeometryFlipped = false
         root.actions = ["sublayers": NSNull()]
-        for (l, z) in [(webLayer, 0.0), (spiderLayer, 4.0)] as [(CALayer, CGFloat)] {
+        hudLayer.fontSize = 12
+        hudLayer.font = NSFont.systemFont(ofSize: 12, weight: .semibold)
+        hudLayer.foregroundColor = CGColor(gray: 1, alpha: 1)
+        hudLayer.backgroundColor = CGColor(gray: 0.08, alpha: 0.72)
+        hudLayer.cornerRadius = 9
+        hudLayer.alignmentMode = .center
+        hudLayer.actions = ["contents": NSNull(), "position": NSNull(), "bounds": NSNull(), "hidden": NSNull()]
+        for (l, z) in [(webLayer, 0.0), (spiderLayer, 4.0), (emoteLayer, 7.0), (hudLayer, 8.0)] as [(CALayer, CGFloat)] {
             l.zPosition = z
             l.isHidden = true
             root.addSublayer(l)
@@ -69,7 +78,7 @@ final class OverlayView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     func updateContentsScale(_ scale: CGFloat) {
-        for l in [root, webLayer, spiderLayer, strand, strandHalo] { l.contentsScale = scale }
+        for l in [root, webLayer, spiderLayer, emoteLayer, hudLayer, strand, strandHalo] { l.contentsScale = scale }
         for l in insectLayers.values { l.contentsScale = scale }
         for l in exuviaLayers.values { l.contentsScale = scale }
         lastWebRevision = -1
@@ -114,6 +123,40 @@ final class OverlayView: NSView {
             spiderLayer.isHidden = true
         }
 
+        // Emotion above the spider, then the game indicator above that.
+        let lift = 38 * pose.scale + 16
+        let emoteSize = 16 * min(max(pose.scale, 0.9), 1.5)
+        if let em = world.emote {
+            let c = pose.position + Vec2(0, lift)
+            let r = Rect(x: c.x - emoteSize * 2, y: c.y - emoteSize * 2, width: emoteSize * 4, height: emoteSize * 4)
+            if r.intersects(vis) {
+                emoteLayer.isHidden = false
+                emoteLayer.frame = local(r)
+                emoteLayer.contentsScale = scale
+                let pixel = pose.style == .pixel ? pose.look.pixelSize : 0
+                emoteLayer.opacity = Float(em.visibility)
+                emoteLayer.drawer = { ctx in
+                    ctx.translateBy(x: -r.minX, y: -r.minY)
+                    EmoteRenderer.draw(em, at: c, size: emoteSize, pixel: pixel, in: ctx)
+                }
+                emoteLayer.setNeedsDisplay()
+            } else { emoteLayer.isHidden = true }
+        } else if !emoteLayer.isHidden {
+            emoteLayer.isHidden = true
+        }
+        if let g = world.game {
+            let name = g.kind == .lure ? tr("Esca", "Lure") : tr("Pioggia di insetti", "Insect rain")
+            let text = "\(name)  ·  \(Int(g.remaining.rounded(.up))) s  ·  \(tr("prese", "catches")): \(g.score)"
+            let c = pose.position + Vec2(0, lift + emoteSize * 2 + 14)
+            let w = 210.0, h = 20.0
+            let r = Rect(x: c.x - w / 2, y: c.y - h / 2, width: w, height: h)
+            hudLayer.isHidden = !r.intersects(vis)
+            hudLayer.frame = local(r)
+            if (hudLayer.string as? String) != text { hudLayer.string = text }
+        } else if !hudLayer.isHidden {
+            hudLayer.isHidden = true
+        }
+
         // Web (redrawn only when the simulation changed it).
         if let web = world.web, web.bounds.insetBy(-10).intersects(vis) {
             let wb = web.bounds.insetBy(-6)
@@ -142,6 +185,10 @@ final class OverlayView: NSView {
         if let silk = world.activeSilk {
             path.move(to: CGPoint(x: silk.from.x - screenOrigin.x, y: silk.from.y - screenOrigin.y))
             path.addLine(to: CGPoint(x: silk.to.x - screenOrigin.x, y: silk.to.y - screenOrigin.y))
+        }
+        if let s = world.lureString {
+            path.move(to: CGPoint(x: s.from.x - screenOrigin.x, y: s.from.y - screenOrigin.y))
+            path.addLine(to: CGPoint(x: s.to.x - screenOrigin.x, y: s.to.y - screenOrigin.y))
         }
         if let a = world.draglineAnchor {
             let b = world.spinneretsPosition

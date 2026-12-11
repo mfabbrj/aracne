@@ -42,6 +42,8 @@ public final class World {
     // Per-state working data.
     var target: Vec2?
     var targetInsect: Int?
+    var carriedInsect: Int?
+    public internal(set) var game: GameSession?
     var threat: Vec2?
     var seqPhase = 0
     var seqTimer = 0.0
@@ -54,6 +56,9 @@ public final class World {
     var groomMode = Posture.GroomMode.frontLegs
     var idleLook: Vec2?
     var petGlow = 0.0
+    public internal(set) var anger = 0.0
+    public internal(set) var emote: Emote?
+    var lastMealTime = -1000.0
     var petAccumulator = 0.0
     var webCooldown = 0.0
     var secondsSinceGroom = 30.0
@@ -130,6 +135,7 @@ public final class World {
         case .eating: return .happy
         default:
             if petGlow > 0.15 { return .happy }
+            if anger > 0.45 { return .angry }
             if state == .resting { return .sleepy }
             return fear > 0.35 ? .scared : .neutral
         }
@@ -190,22 +196,57 @@ public final class World {
 
     public static func legScale(style: SpiderStyle, look: SpiderLook) -> Double { style == .realistic ? 1 : look.legLength }
 
+    /// New set of displays. Nothing is destroyed: whatever was on a display that is no longer
+    /// part of the terrain moves to the first remaining display, at the same place relative to
+    /// the nearest corner (a web in the top-left corner stays in the top-left corner).
     public func setTerrain(_ t: Terrain) {
+        let old = terrain
         terrain = t
-        if !terrain.contains(body.position) {
-            body.teleport(to: terrain.clamp(body.position))
+        guard !t.regions.isEmpty else { return }
+
+        if let w = web, !t.contains(w.hub) {
+            let d = World.transfer(w.hub, from: old, to: t)
+            var b = w.blueprint
+            b.hub = b.hub + d
+            b.anchors = b.anchors.map { t.clamp($0 + d) }
+            web = SpiderWeb(blueprint: b, config: config)
+            save.web = b
+            // The spider travels with its web when it is on or near it.
+            if body.position.distance(to: w.hub) < w.radius * 2.5 && !t.contains(body.position) {
+                body.teleport(to: t.clamp(body.position + d))
+            }
+            for i in insects.indices where insects[i].isStuck { insects[i].position = insects[i].position + d }
         }
-        if let w = web, !terrain.contains(w.hub) {
-            web = nil
-            save.web = nil
+        if !t.contains(body.position) {
+            body.teleport(to: t.clamp(body.position + World.transfer(body.position, from: old, to: t)))
         }
+        for i in insects.indices where !t.contains(insects[i].position) {
+            switch insects[i].phase {
+            case .lure, .carried: continue
+            default: insects[i].position = t.clamp(insects[i].position + World.transfer(insects[i].position, from: old, to: t))
+            }
+        }
+        for i in exuviae.indices where !t.contains(exuviae[i].pose.position) {
+            let p = exuviae[i].pose.position
+            exuviae[i].pose = exuviae[i].pose.translated(by: t.clamp(p + World.transfer(p, from: old, to: t)) - p)
+        }
+    }
+
+    /// Offset that moves `p` from its display in `old` to the first display of `new`,
+    /// keeping its distance from the nearest corner.
+    static func transfer(_ p: Vec2, from old: Terrain, to new: Terrain) -> Vec2 {
+        guard let dst = new.regions.first else { return .zero }
+        let src = old.region(containing: p) ?? old.regions.min { $0.center.distance(to: p) < $1.center.distance(to: p) } ?? dst
+        let x = p.x - src.minX < src.maxX - p.x ? dst.minX + (p.x - src.minX) : dst.maxX - (src.maxX - p.x)
+        let y = p.y - src.minY < src.maxY - p.y ? dst.minY + (p.y - src.minY) : dst.maxY - (src.maxY - p.y)
+        return Vec2(x, y) - p
     }
 
     public func rename(_ name: String) {
         let trimmed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(32))
         guard trimmed != save.spider.name else { return }
         save.spider.name = trimmed
-        save.appendHistory(HistoryEvent(date: Date(), kind: .renamed, detail: "Nuovo nome: \(trimmed)"), cap: config.maxHistoryEvents)
+        save.appendHistory(HistoryEvent(date: Date(), kind: .renamed, detail: tr("Nuovo nome: ", "New name: ") + trimmed), cap: config.maxHistoryEvents)
     }
 
     public func mutateSave(_ f: (inout SaveData) -> Void) { f(&save) }
@@ -225,6 +266,7 @@ public final class World {
         updateNeeds(dt: dt, isNight: p.isNight)
         handleWindowChanges()
         updateInsects(dt: dt, isNight: p.isNight)
+        updateGame(dt: dt)
 
         reevalTimer -= dt
         if reevalTimer <= 0 {
@@ -254,7 +296,10 @@ public final class World {
         return events
     }
 
-    func emit(_ e: WorldEvent) { pendingEvents.append(e) }
+    func emit(_ e: WorldEvent) {
+        pendingEvents.append(e)
+        react(to: e)
+    }
 
     // MARK: Needs, time and progression
 
@@ -297,7 +342,7 @@ public final class World {
         guard after > before else { return }
         for l in (before + 1)...after {
             emit(.levelUp(l))
-            save.appendHistory(HistoryEvent(date: perception.date, kind: .levelUp, detail: "Raggiunto il livello \(l)"), cap: config.maxHistoryEvents)
+            save.appendHistory(HistoryEvent(date: perception.date, kind: .levelUp, detail: tr("Raggiunto il livello \(l)", "Reached level \(l)")), cap: config.maxHistoryEvents)
         }
         if Progression.isMoltDue(level: after, moltCount: save.spider.moltCount) {
             save.spider.pendingMolt = true
@@ -397,11 +442,7 @@ public final class World {
            let ins = spawner.update(dt: dt, frequency: save.settings.insectFrequency, currentCount: insects.count,
                                     isNight: isNight, terrain: terrain, config: config, rng: &rng) {
             insects.append(ins)
-            var e = save.entry(for: ins.species)
-            e.encounters += 1
-            if e.firstSeen == nil { e.firstSeen = perception.date }
-            save.bestiary[ins.species] = e
-            emit(.insectAppeared(ins.species))
+            registerAppearance(of: ins)
         }
 
         let light = perception.cursor
@@ -466,10 +507,11 @@ public final class World {
         save.bestiary[ins.species] = e
         emit(.insectEaten(ins.species))
         save.appendHistory(HistoryEvent(date: perception.date, kind: first ? .newSpecies : .capture,
-                                        detail: "\(first ? "Prima cattura" : "Catturato"): \(ins.species.displayName)"),
+                                        detail: (first ? tr("Prima cattura", "First catch") : tr("Catturato", "Caught")) + ": " + ins.species.displayName),
                            cap: config.maxHistoryEvents)
         if first { emit(.newSpecies(ins.species)) }
         addXP(ins.species.experience)
+        gameScoredMeal()
     }
 
     // MARK: Web upkeep
@@ -500,7 +542,7 @@ public final class World {
         webCooldown = 90
         activeSilk = nil
         emit(.webAbandoned)
-        save.appendHistory(HistoryEvent(date: perception.date, kind: .webDestroyed, detail: "Ragnatela abbandonata"), cap: config.maxHistoryEvents)
+        save.appendHistory(HistoryEvent(date: perception.date, kind: .webDestroyed, detail: tr("Ragnatela abbandonata", "Web abandoned")), cap: config.maxHistoryEvents)
         for i in insects.indices where insects[i].isStuck { insects[i].phase = .leaving }
     }
 
@@ -519,6 +561,7 @@ public final class World {
         chelicerae = damp(chelicerae, chelTarget, rate: 10, dt: dt)
         teneral = max(0, teneral - dt / 150)
         petGlow = max(0, petGlow - dt / 3)
+        updateEmotions(dt: dt)
         if state != .molting { premolt = damp(premolt, save.spider.pendingMolt ? 0.35 : 0, rate: 0.2, dt: dt) }
     }
 

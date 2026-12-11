@@ -34,6 +34,7 @@ extension World {
 
         let catchable = insects.filter { $0.isCatchable }
         i.insectsVisible = catchable.count
+        i.playBoost = game == nil ? 0 : 0.9
         i.insectStuckInWeb = catchable.contains { $0.isStuck }
         i.nearestInsectDistance = catchable.map { $0.position.distance(to: body.position) }.min() ?? .infinity
 
@@ -236,7 +237,7 @@ extension World {
                     body.beginJump(to: landing, terrain: terrain)
                     save.stats.cursorPounces += 1
                     seqPhase = 2; seqTimer = 0
-                    if save.stats.cursorPounces == 1 || rng.chance(0.08) { rare("Balzo sul cursore") }
+                    if save.stats.cursorPounces == 1 || rng.chance(0.08) { rare(tr("Balzo sul cursore", "Pounce on the cursor")) }
                 }
                 return cmd
             default:
@@ -259,6 +260,9 @@ extension World {
             guard let idx = insectIndex(targetInsect) else { finish(); return .stop }
             insects[idx].phase = .wrapped
             insects[idx].position = mouthPosition()
+            insects[idx].heading = body.heading + .pi
+            insects[idx].wrap = max(insects[idx].wrap, 0.35)
+            insects[idx].eaten = min(1, seqTimer / max(seqDuration, 0.1))
             var cmd = MotorCommand.stop
             cmd.posture.crouch = 0.3
             cmd.posture.groom = .palps
@@ -353,6 +357,7 @@ extension World {
     // MARK: Hunting sequence
 
     private func pickPrey() -> Int? {
+        if let g = game, g.kind == .lure, let id = g.lureId, insectIndex(id) != nil { return id }
         let candidates = insects.filter { $0.isCatchable }
         if let stuck = candidates.filter({ $0.isStuck }).min(by: { $0.position.distance(to: body.position) < $1.position.distance(to: body.position) }) {
             return stuck.id
@@ -414,13 +419,19 @@ extension World {
             guard body.isGrounded else { return cmd }
             // Landed: did we get it?
             let reach = 20 * body.scale + prey.species.size * 0.6
+            if prey.phase == .lure {
+                lurePounce(index: idx, hit: prey.position.distance(to: body.position + body.forward * 10 * body.scale) < reach * 1.2)
+                targetInsect = nil
+                finish()
+                return cmd
+            }
             let dodge: Double = prey.species.flightStyle == .dart ? 0.45 : (prey.phase == .flying ? 0.2 : 0.05)
             if prey.isCatchable && prey.position.distance(to: body.position + body.forward * 10 * body.scale) < reach && !rng.chance(dodge) {
                 insects[idx].phase = .grabbed
                 save.stats.huntsSucceeded += 1
                 let aerial = prey.phase == .flying
                 emit(.insectCaught(prey.species, aerial: aerial))
-                if aerial && (prey.species == .housefly || prey.species.rarity >= .rare) { rare("Cattura al volo") }
+                if aerial && (prey.species == .housefly || prey.species.rarity >= .rare) { rare(tr("Cattura al volo", "Mid-air catch")) }
                 seqPhase = 2; seqTimer = 0
             } else {
                 insects[idx].phase = .flying
@@ -433,6 +444,8 @@ extension World {
         case 2:
             // Subdue the prey briefly, then eat.
             insects[idx].position = mouthPosition()
+            insects[idx].heading = body.heading + .pi
+            insects[idx].wrap = min(0.35, seqTimer / 0.8 * 0.35)
             var cmd = MotorCommand.stop
             cmd.posture.crouch = 0.4
             if seqTimer > 0.8 { beginEating() }
@@ -440,6 +453,7 @@ extension World {
         default:
             // Wrapping in the web.
             if let w = web, case .stuck(let node) = prey.phase { insects[idx].position = w.nodes[node].p }
+            insects[idx].wrap = min(1, seqTimer / 2.4)
             var cmd = MotorCommand(faceTarget: prey.position)
             cmd.posture.groom = .frontLegs
             if seqTimer.truncatingRemainder(dividingBy: 0.4) < dt { emit(.silkLaid) }
@@ -464,8 +478,7 @@ extension World {
         }
         if web == nil {
             guard let site = webSite() else { return }
-            let radius = min(config.webMaxRadius, config.webMinRadius + Double(level) * 3.5) * max(body.scale, 0.8)
-            web = SpiderWeb(hub: site, radius: radius, terrain: terrain, seed: rng.next(), config: config)
+            web = SpiderWeb(hub: site, radius: webRadius(), terrain: terrain, seed: rng.next(), config: config)
             save.web = web?.blueprint
             emit(.webStarted)
         }
@@ -533,7 +546,7 @@ extension World {
                     save.stats.websBuilt += 1
                     save.web = w.blueprint
                     emit(.webCompleted)
-                    save.appendHistory(HistoryEvent(date: perception.date, kind: .webBuilt, detail: "Nuova ragnatela completata"), cap: config.maxHistoryEvents)
+                    save.appendHistory(HistoryEvent(date: perception.date, kind: .webBuilt, detail: tr("Nuova ragnatela completata", "New web completed")), cap: config.maxHistoryEvents)
                     addXP(Progression.xpPerWebBuilt)
                     enter(.climbingWeb)
                     return .stop
@@ -560,7 +573,7 @@ extension World {
             if len >= hangLength * 0.95 || seqTimer > 6 { seqPhase = 1; seqTimer = 0 }
         case 1:   // dangle
             if seqTimer > seqDuration { seqPhase = 2; seqTimer = 0 }
-            if seqTimer > 2 && rng.chance(dt * 0.05) { rare("Appeso a un filo") }
+            if seqTimer > 2 && rng.chance(dt * 0.05) { rare(tr("Appeso a un filo", "Hanging from a thread")) }
         default:  // climb back up the silk
             body.adjustDragline(by: -55 * body.scale * dt, maxLength: hangLength + 300)
             if len < 6 * body.scale || seqTimer > 8 {
@@ -623,7 +636,7 @@ extension World {
                                 materialName: Progression.moltMaterial(moltNumber: s.moltCount, seed: s.appearanceSeed),
                                 imageFile: nil, ageSecondsAtMolt: s.activeSeconds)
         save.molts.append(record)
-        save.appendHistory(HistoryEvent(date: perception.date, kind: .molt, detail: "Muta n° \(s.moltCount) al livello \(s.level)"), cap: config.maxHistoryEvents)
+        save.appendHistory(HistoryEvent(date: perception.date, kind: .molt, detail: tr("Muta n° \(s.moltCount) al livello \(s.level)", "Molt #\(s.moltCount) at level \(s.level)")), cap: config.maxHistoryEvents)
         emit(.moltCompleted(record))
         addXP(Progression.xpPerMolt)
     }
@@ -692,19 +705,34 @@ extension World {
     }
 
     /// Web site: a calm area near display edges, not overlapping windows, away from the cursor.
+    /// Picks a hub in a corner or along an edge of a display, so every anchor line reaches the screen edge.
+    func webRadius() -> Double { min(config.webMaxRadius, config.webMinRadius + Double(level) * 3.5) * max(body.scale, 0.8) }
+
     func webSite() -> Vec2? {
-        let r = min(config.webMaxRadius, config.webMinRadius + Double(level) * 3.5) * max(body.scale, 0.8)
+        let r = webRadius()
         let windows = save.settings.sensesWindows ? perception.windows : []
         var best: Vec2?
         var bestScore = -Double.infinity
         for _ in 0..<40 {
-            let c = terrain.randomPoint(margin: r * 1.2, using: &rng)
-            guard terrain.edgeDistance(c) > r * 1.1 else { continue }
-            let footprint = Rect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)
-            var s = 1 - min((terrain.edgeDistance(c) - r) / 300, 1)          // close to an edge
+            let region = terrain.regions[Int(rng.unit() * Double(terrain.regions.count)) % terrain.regions.count]
+            guard region.width > r * 4, region.height > r * 4 else { continue }
+            let ox = r * rng.range(1.2, 1.7), oy = r * rng.range(1.2, 1.7)
+            let left = rng.chance(0.5), bottom = rng.chance(0.35)
+            var c = Vec2(left ? region.minX + ox : region.maxX - ox, bottom ? region.minY + oy : region.maxY - oy)
+            if rng.chance(0.3) {
+                // Along the top or a side edge instead of a corner.
+                if rng.chance(0.6) { c.x = rng.range(region.minX + r * 2, region.maxX - r * 2) }
+                else { c.y = rng.range(region.minY + r * 2, region.maxY - r * 2) }
+            }
+            guard terrain.contains(c), terrain.edgeDistance(c) > r * 1.1 else { continue }
+            var probe = SeededRandom(seed: 1)
+            guard SpiderWeb.edgeAnchors(hub: c, radius: r, terrain: terrain, rng: &probe).count >= 3 else { continue }
+            let footprint = Rect(x: c.x - r * 1.5, y: c.y - r * 1.5, width: 3 * r, height: 3 * r)
+            var s = c.y > region.center.y ? 0.3 : 0                          // webs look best hanging from the top
             if save.settings.layerMode == .aboveWindows { s -= Double(windows.filter { $0.intersects(footprint) }.count) * 0.5 }
             if let cur = perception.cursor { s += min(cur.distance(to: c) / 1000, 0.4) }
             s -= c.distance(to: body.position) / 3000
+            s += rng.range(0, 0.2)
             if s > bestScore { bestScore = s; best = c }
         }
         return best

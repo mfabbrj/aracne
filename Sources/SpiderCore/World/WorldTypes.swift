@@ -58,11 +58,107 @@ public enum WorldEvent: Sendable, Equatable {
     case footstep
     case silkLaid
     case rareBehavior(String)
+    case handFed(InsectSpecies)
+    case gameStarted(GameKind)
+    case gameScored(GameKind, score: Int)
+    case gameEnded(GameKind, score: Int, record: Bool)
+}
+
+public enum GameKind: String, Codable, Sendable {
+    case lure   // a toy fly on a string follows the cursor; the spider pounces on it
+    case rush   // a short shower of insects around the spider: catch as many as possible
+}
+
+/// A running play session.
+public struct GameSession: Sendable, Equatable {
+    public let kind: GameKind
+    public let duration: Double
+    public internal(set) var remaining: Double
+    public internal(set) var score = 0
+    var spawnTimer = 0.0
+    var lureId: Int?
+}
+
+/// Lifetime results of play sessions (stored in the save).
+public struct GameStats: Codable, Equatable, Sendable {
+    public var handFed = 0
+    public var lureGames = 0
+    public var lureCatches = 0
+    public var lureBest = 0
+    public var rushGames = 0
+    public var rushBest = 0
+    public init() {}
 }
 
 /// Facial expression (used by the cute style).
 public enum SpiderExpression: Sendable, Equatable {
-    case neutral, happy, scared, sleepy, focused
+    case neutral, happy, scared, sleepy, focused, angry
+}
+
+/// A short reaction shown above the spider.
+public enum EmoteKind: String, Sendable, Equatable, CaseIterable {
+    case love, annoyed, angry, scared, alert, curious, sleepy, yum, proud, dizzy
+}
+
+extension EmoteKind {
+    public var localizedName: String {
+        switch self {
+        case .love: return tr("Gli piace: lo stai coccolando", "Loves it: you're cuddling it")
+        case .annoyed: return tr("Infastidito", "Annoyed")
+        case .angry: return tr("Arrabbiato", "Angry")
+        case .scared: return tr("Spaventato", "Scared")
+        case .alert: return tr("Ha visto una preda", "Spotted prey")
+        case .curious: return tr("Incuriosito", "Curious")
+        case .sleepy: return tr("Dorme", "Asleep")
+        case .yum: return tr("Soddisfatto: ha mangiato", "Satisfied: just ate")
+        case .proud: return tr("Orgoglioso", "Proud")
+        case .dizzy: return tr("Stordito", "Dizzy")
+        }
+    }
+}
+
+public struct Emote: Sendable, Equatable {
+    public let kind: EmoteKind
+    public internal(set) var age: Double = 0
+    public let duration: Double
+    /// 0...1 fade in/out envelope.
+    public var visibility: Double {
+        min(1, age / 0.15) * min(1, max(0, duration - age) / 0.35)
+    }
+}
+
+/// Overall mood, derived from drives and recent events.
+public enum Mood: String, Sendable, CaseIterable {
+    case happy, playful, calm, curious, angry, scared, sleepy, hungry, bored
+
+    public var localizedName: String {
+        switch self {
+        case .happy: return tr("Felice", "Happy")
+        case .playful: return tr("Giocherellone", "Playful")
+        case .calm: return tr("Tranquillo", "Calm")
+        case .curious: return tr("Curioso", "Curious")
+        case .angry: return tr("Arrabbiato", "Angry")
+        case .scared: return tr("Spaventato", "Scared")
+        case .sleepy: return tr("Assonnato", "Sleepy")
+        case .hungry: return tr("Affamato", "Hungry")
+        case .bored: return tr("Annoiato", "Bored")
+        }
+    }
+
+    /// SF Symbol name for the UI.
+    public var symbol: String {
+        switch self {
+        case .happy: return "heart.fill"
+        case .playful: return "gamecontroller.fill"
+        case .calm: return "leaf.fill"
+        case .curious: return "eyes"
+        case .angry: return "flame.fill"
+        case .scared: return "exclamationmark.triangle.fill"
+        case .sleepy: return "moon.zzz.fill"
+        case .hungry: return "fork.knife"
+        case .bored: return "hourglass"
+        }
+    }
 }
 
 /// Full pose of the spider for rendering (all in global desktop coordinates).
@@ -121,4 +217,18 @@ public struct Exuvia: Sendable {
 public enum ActivityLevel: Int, Comparable, Sendable {
     case dormant = 0, calm, normal, high
     public static func < (a: ActivityLevel, b: ActivityLevel) -> Bool { a.rawValue < b.rawValue }
+}
+
+extension SpiderPose {
+    /// The same pose moved by `d`.
+    public func translated(by d: Vec2) -> SpiderPose {
+        var p = self
+        p.position = p.position + d
+        p.legs = p.legs.map { l in
+            var l = l
+            l.hip.p = l.hip.p + d; l.knee.p = l.knee.p + d; l.ankle.p = l.ankle.p + d; l.foot.p = l.foot.p + d
+            return l
+        }
+        return p
+    }
 }

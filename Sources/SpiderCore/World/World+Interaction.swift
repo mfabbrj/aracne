@@ -45,7 +45,7 @@ extension World {
         body.beginFall(initialVelocity: velocity * 0.5)
         enter(.falling)
         emit(.dropped)
-        save.appendHistory(HistoryEvent(date: perception.date, kind: .dropped, detail: "Lasciato cadere"), cap: config.maxHistoryEvents)
+        save.appendHistory(HistoryEvent(date: perception.date, kind: .dropped, detail: tr("Lasciato cadere", "Dropped")), cap: config.maxHistoryEvents)
     }
 
     /// A click on the spider without dragging.
@@ -70,6 +70,14 @@ extension World {
         if state == .walking || state == .exploring { enter(.idle) }
         guard petAccumulator > 160 * max(body.scale, 0.7) else { return }
         petAccumulator = 0
+        // Not every spider enjoys it: scared, angry or very shy spiders push back.
+        guard pettingLiking > 0.3 else {
+            show(.annoyed)
+            fear = min(1, fear + 0.03)
+            return
+        }
+        show(.love, duration: 2.2)
+        anger = max(0, anger - 0.25)
         save.stats.timesPetted += 1
         fear = max(0, fear - 0.25)
         petGlow = 1
@@ -77,7 +85,7 @@ extension World {
         emit(.petted)
         addXP(Progression.xpPerPet)
         if save.stats.timesPetted % 25 == 1 {
-            save.appendHistory(HistoryEvent(date: perception.date, kind: .petted, detail: "Coccole ricevute: \(save.stats.timesPetted)"), cap: config.maxHistoryEvents)
+            save.appendHistory(HistoryEvent(date: perception.date, kind: .petted, detail: tr("Coccole ricevute: ", "Cuddles received: ") + "\(save.stats.timesPetted)"), cap: config.maxHistoryEvents)
         }
     }
 

@@ -38,7 +38,8 @@ final class GameController {
             save = SaveData()
         }
         World.applyOfflineTime(to: &save, now: Date(), config: env.config)
-        world = World(save: save, terrain: ScreenGeometry.currentTerrain(), config: env.config)
+        L10n.apply(save.settings.language)
+        world = World(save: save, terrain: ScreenGeometry.currentTerrain(save.settings), config: env.config)
         overlay = OverlayManager(world: world, layerMode: save.settings.layerMode,
                                  joinFullscreen: !save.settings.autoHideInFullscreen)
     }
@@ -51,6 +52,11 @@ final class GameController {
         env.sound.enabled = settings.soundEnabled
         env.sound.volume = Float(settings.soundVolume)
         if settings.notificationsEnabled { env.notifier.refreshAuthorization() }
+        // Launch at login is on by default: register it once, then respect the user's choice.
+        if !settings.loginItemOffered && LoginItem.isInstalled {
+            let on = settings.launchAtLogin && LoginItem.setEnabled(true)
+            world.mutateSave { $0.settings.loginItemOffered = true; $0.settings.launchAtLogin = on || LoginItem.isEnabled }
+        }
 
         overlay.contextMenuProvider = { [weak self] in self?.makeContextMenu() ?? NSMenu() }
         overlay.rebuildWindows()
@@ -142,7 +148,7 @@ final class GameController {
     }
 
     private func screensChanged() {
-        world.setTerrain(ScreenGeometry.currentTerrain())
+        world.setTerrain(ScreenGeometry.currentTerrain(settings))
         overlay.rebuildWindows()
         scheduler.rebind()
         updateRunState()
@@ -237,8 +243,8 @@ final class GameController {
                 env.sound.play(.footstep, gain: 0.6)
             case .levelUp(let l):
                 env.sound.play(.chime, gain: 0.6)
-                autoPhoto(.levelUp, caption: "\(name) raggiunge il livello \(l)")
-                if settings.notifyLevelUp { notify("Nuovo livello", "\(name) è salito al livello \(l).") }
+                autoPhoto(.levelUp, caption: tr("\(name) raggiunge il livello \(l)", "\(name) reaches level \(l)"))
+                if settings.notifyLevelUp { notify(tr("Nuovo livello", "New level"), tr("\(name) è salito al livello \(l).", "\(name) reached level \(l).")) }
                 important = true
             case .moltStarted:
                 env.sound.play(.molt, gain: 0.7)
@@ -246,20 +252,33 @@ final class GameController {
                 if let shell = world.exuviae.last, let file = env.media.saveMoltImage(record, pose: shell.pose) {
                     world.setMoltImage(id: record.id, file: file)
                 }
-                autoPhoto(.molt, caption: "Muta n° \(record.moltNumber)")
-                if settings.notifyMolt { notify("Muta completata", "\(name) ha completato la muta n° \(record.moltNumber).") }
+                autoPhoto(.molt, caption: tr("Muta n° \(record.moltNumber)", "Molt #\(record.moltNumber)"))
+                if settings.notifyMolt { notify(tr("Muta completata", "Molt completed"), tr("\(name) ha completato la muta n° \(record.moltNumber).", "\(name) completed molt #\(record.moltNumber).")) }
                 important = true
             case .newSpecies(let s):
-                autoPhoto(.newSpecies, caption: "Prima cattura: \(s.displayName)")
-                if settings.notifyNewSpecies { notify("Nuova specie", "\(name) ha catturato per la prima volta: \(s.displayName).") }
+                autoPhoto(.newSpecies, caption: tr("Prima cattura: ", "First catch: ") + s.displayName)
+                if settings.notifyNewSpecies { notify(tr("Nuova specie", "New species"), tr("\(name) ha catturato per la prima volta: ", "\(name) caught a new species: ") + s.displayName) }
                 important = true
             case .webCompleted:
                 env.sound.play(.silk, gain: 0.5)
-                autoPhoto(.newWeb, caption: "Nuova ragnatela")
+                autoPhoto(.newWeb, caption: tr("Nuova ragnatela", "New web"))
                 important = true
             case .rareBehavior(let what):
                 autoPhoto(.rareBehavior, caption: what)
             case .webAbandoned, .webStarted:
+                important = true
+            case .handFed:
+                env.sound.play(.capture, gain: 0.6)
+                important = true
+            case .gameScored:
+                env.sound.play(.chime, gain: 0.25)
+            case .gameEnded(let kind, let score, let record):
+                env.sound.play(.chime, gain: 0.5)
+                if record {
+                    let what = kind == .lure ? tr("Record all'esca: \(score) prese", "Lure record: \(score) catches")
+                                             : tr("Record nella pioggia di insetti: \(score) catture", "Insect rain record: \(score) catches")
+                    autoPhoto(.rareBehavior, caption: what)
+                }
                 important = true
             default:
                 break
@@ -268,7 +287,7 @@ final class GameController {
         if important { scheduleSave() }
     }
 
-    var displayName: String { world.spider.name.isEmpty ? "Il tuo ragno" : world.spider.name }
+    var displayName: String { world.spider.name.isEmpty ? tr("Il tuo ragno", "Your spider") : world.spider.name }
 
     private func notify(_ title: String, _ body: String) {
         guard settings.notificationsEnabled else { return }
@@ -283,7 +302,7 @@ final class GameController {
     // MARK: Commands (menu bar, Nest, context menu)
 
     @discardableResult
-    func takePhoto(reason: PhotoReason = .manual, caption: String = "Scatto manuale") -> PhotoRecord? {
+    func takePhoto(reason: PhotoReason = .manual, caption: String = tr("Scatto manuale", "Manual shot")) -> PhotoRecord? {
         guard let rec = env.media.takePhoto(world: world, reason: reason, caption: caption) else { return nil }
         world.mutateSave { s in
             s.photos.append(rec)
@@ -329,6 +348,10 @@ final class GameController {
     func apply(settings new: AppSettings) {
         let old = settings
         world.apply(settings: new)
+        if new.language != old.language { L10n.apply(new.language) }
+        if new.displayMode != old.displayMode || new.displayID != old.displayID {
+            world.setTerrain(ScreenGeometry.currentTerrain(new))
+        }
         env.sound.enabled = new.soundEnabled
         env.sound.volume = Float(new.soundVolume)
         overlay.configure(layerMode: new.layerMode, joinFullscreen: !new.autoHideInFullscreen)
@@ -374,7 +397,7 @@ final class GameController {
         try? FileManager.default.createDirectory(at: env.media.photosURL, withIntermediateDirectories: true)
         try? FileManager.default.createDirectory(at: env.media.moltsURL, withIntermediateDirectories: true)
         let settingsKept = settings
-        let fresh = World(save: SaveData(settings: settingsKept), terrain: ScreenGeometry.currentTerrain(), config: env.config)
+        let fresh = World(save: SaveData(settings: settingsKept), terrain: ScreenGeometry.currentTerrain(settingsKept), config: env.config)
         replaceWorld(fresh)
     }
 
@@ -414,15 +437,48 @@ final class GameController {
 
     var openNest: (() -> Void)?
 
+    // MARK: Play
+
+    func startGame(_ kind: GameKind) { world.startGame(kind); notifyListeners() }
+    func endGame() { world.endGame(); notifyListeners() }
+    func releaseInsect() { world.releaseInsectNearSpider() }
+
+    /// "Gioca" submenu, shared by the menu bar and the spider's context menu.
+    func makePlayMenuItem() -> NSMenuItem {
+        let item = NSMenuItem(title: tr("Gioca", "Play"), action: nil, keyEquivalent: "")
+        let m = NSMenu()
+        if let g = world.game {
+            let left = Int(g.remaining.rounded(.up))
+            let info = NSMenuItem(title: (g.kind == .lure ? tr("Esca", "Lure") : tr("Pioggia di insetti", "Insect rain")) +
+                                  " · \(left) s · \(g.score)", action: nil, keyEquivalent: "")
+            info.isEnabled = false
+            m.addItem(info)
+            m.addItem(ClosureMenuItem(title: tr("Termina il gioco", "End game")) { [weak self] in self?.endGame() })
+        } else {
+            m.addItem(ClosureMenuItem(title: tr("Esca sul cursore (1 minuto)", "Lure on the cursor (1 minute)")) { [weak self] in self?.startGame(.lure) })
+            m.addItem(ClosureMenuItem(title: tr("Pioggia di insetti (45 secondi)", "Insect rain (45 seconds)")) { [weak self] in self?.startGame(.rush) })
+        }
+        m.addItem(.separator())
+        m.addItem(ClosureMenuItem(title: tr("Libera un insetto vicino al ragno", "Release an insect near the spider")) { [weak self] in self?.releaseInsect() })
+        let hint = NSMenuItem(title: tr("Suggerimento: trascina un insetto vicino al ragno per imboccarlo",
+                                        "Tip: drag an insect next to the spider to feed it"), action: nil, keyEquivalent: "")
+        hint.isEnabled = false
+        m.addItem(hint)
+        item.submenu = m
+        item.isEnabled = settings.spiderVisible && !settings.paused
+        return item
+    }
+
     private func makeContextMenu() -> NSMenu {
         let menu = NSMenu()
-        let title = NSMenuItem(title: "\(displayName) · Livello \(world.level)", action: nil, keyEquivalent: "")
+        let title = NSMenuItem(title: "\(displayName) · \(tr("Livello", "Level")) \(world.level)", action: nil, keyEquivalent: "")
         title.isEnabled = false
         menu.addItem(title)
         menu.addItem(.separator())
-        menu.addItem(ClosureMenuItem(title: "Scatta una foto") { [weak self] in self?.takePhoto() })
-        menu.addItem(ClosureMenuItem(title: "Apri il Nest…") { [weak self] in self?.openNest?() })
-        menu.addItem(ClosureMenuItem(title: "Nascondi per 15 minuti") { [weak self] in self?.hideTemporarily(minutes: 15) })
+        menu.addItem(makePlayMenuItem())
+        menu.addItem(ClosureMenuItem(title: tr("Scatta una foto", "Take a photo")) { [weak self] in self?.takePhoto() })
+        menu.addItem(ClosureMenuItem(title: tr("Apri la Tana (stato, giochi, collezioni)…", "Open the Den (status, games, collections)…")) { [weak self] in self?.openNest?() })
+        menu.addItem(ClosureMenuItem(title: tr("Nascondi per 15 minuti", "Hide for 15 minutes")) { [weak self] in self?.hideTemporarily(minutes: 15) })
         return menu
     }
 }

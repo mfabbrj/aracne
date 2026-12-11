@@ -22,10 +22,10 @@ struct DashboardView: View {
                     }
                 }
                 .frame(width: 240, height: 240)
-                .accessibilityLabel("Ritratto del ragno")
+                .accessibilityLabel(tr("Ritratto del ragno", "Portrait of the spider"))
 
                 VStack(alignment: .leading, spacing: 14) {
-                    TextField("Dai un nome al tuo ragno", text: _nameDraft.projectedValue)
+                    TextField(tr("Dai un nome al tuo ragno", "Name your spider"), text: _nameDraft.projectedValue)
                         .textFieldStyle(.plain)
                         .font(.system(size: 30, weight: .semibold))
                         .focused(_editingName.projectedValue)
@@ -33,37 +33,50 @@ struct DashboardView: View {
                         .onChange(of: editingName) { _, editing in if !editing { model.rename(nameDraft) } }
 
                     HStack(spacing: 10) {
-                        Badge(text: "Livello \(s.level)", symbol: "chart.line.uptrend.xyaxis")
-                        Badge(text: model.isRunning ? model.state.localizedName : "In pausa", symbol: "waveform.path.ecg")
-                        Badge(text: "Mute: \(s.moltCount)", symbol: "seal")
+                        Badge(text: tr("Livello", "Level") + " \(s.level)", symbol: "chart.line.uptrend.xyaxis")
+                        Badge(text: model.isRunning ? model.state.localizedName : tr("In pausa", "Paused"), symbol: "waveform.path.ecg")
+                        Badge(text: tr("Mute", "Molts") + ": \(s.moltCount)", symbol: "seal")
                     }
+                    ProgressCard(xp: s.totalXP, level: s.level)
+                }
+            }
 
-                    Meter(label: "Esperienza", value: Progression.progressToNext(xp: s.totalXP), tint: .purple,
-                          caption: "\(Int(s.totalXP - Progression.xpRequired(forLevel: s.level))) / \(Int(Progression.xpRequired(forLevel: s.level + 1) - Progression.xpRequired(forLevel: s.level))) XP")
-                    Meter(label: "Sazietà", value: 1 - s.hunger, tint: .orange)
-                    Meter(label: "Energia", value: s.energy, tint: .green)
-                    if s.pendingMolt {
-                        Label("Pronto per la muta: la affronterà appena sarà tranquillo e riposato.", systemImage: "sparkles")
-                            .font(.callout).foregroundStyle(.secondary)
+            HStack(alignment: .top, spacing: 12) {
+                MoodCard(model: model)
+                Card {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(tr("Bisogni", "Needs")).font(.headline)
+                        Meter(label: tr("Sazietà", "Fullness"), value: 1 - s.hunger, tint: .orange)
+                        Meter(label: tr("Energia", "Energy"), value: s.energy, tint: .green)
+                        Meter(label: tr("Serenità", "Calmness"), value: 1 - model.fear, tint: .blue)
+                        Meter(label: tr("Pazienza", "Patience"), value: 1 - model.anger, tint: .red)
+                        if s.pendingMolt {
+                            Label(tr("Pronto per la muta: la affronterà appena sarà tranquillo e riposato.",
+                                     "Ready to molt: it will do it as soon as it is calm and rested."), systemImage: "sparkles")
+                                .font(.callout).foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
 
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 12)], spacing: 12) {
-                Stat(title: "Età", value: Format.duration(s.activeSeconds), symbol: "hourglass")
-                Stat(title: "Insieme oggi", value: Format.duration(model.save.calendar[DayKey.key(for: Date())] ?? 0), symbol: "sun.max")
-                Stat(title: "Insetti mangiati", value: "\(s.insectsEaten)", symbol: "fork.knife")
-                Stat(title: "Specie scoperte", value: "\(model.save.bestiary.values.filter(\.isDiscovered).count) / \(InsectSpecies.allCases.count)", symbol: "book.closed")
-                Stat(title: "Ragnatele tessute", value: "\(model.save.stats.websBuilt)", symbol: "circle.hexagongrid")
-                Stat(title: "Nato il", value: Format.date(s.birthDate), symbol: "calendar.badge.plus")
+                Stat(title: tr("Età", "Age"), value: Format.duration(s.activeSeconds), symbol: "hourglass")
+                Stat(title: tr("Insieme oggi", "Together today"), value: Format.duration(model.save.calendar[DayKey.key(for: Date())] ?? 0), symbol: "sun.max")
+                Stat(title: tr("Insetti mangiati", "Insects eaten"), value: "\(s.insectsEaten)", symbol: "fork.knife")
+                Stat(title: tr("Specie scoperte", "Species found"), value: "\(model.save.bestiary.values.filter(\.isDiscovered).count) / \(InsectSpecies.allCases.count)", symbol: "book.closed")
+                Stat(title: tr("Ragnatele tessute", "Webs woven"), value: "\(model.save.stats.websBuilt)", symbol: "circle.hexagongrid")
+                Stat(title: tr("Nato il", "Born on"), value: Format.date(s.birthDate), symbol: "calendar.badge.plus")
             }
+
+            GamesCard(model: model)
 
             Card {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Personalità").font(.headline)
+                    Text(tr("Personalità", "Personality")).font(.headline)
                     let traits = p.dominantTraits
                     if traits.isEmpty {
-                        Text("Il carattere si sta ancora formando: emergerà dalle esperienze che vivrà con te.")
+                        Text(tr("Il carattere si sta ancora formando: emergerà dalle esperienze che vivrà con te.",
+                                "Its character is still forming: it will emerge from the experiences you share."))
                             .foregroundStyle(.secondary)
                     } else {
                         HStack { ForEach(traits, id: \.self) { Badge(text: $0, symbol: "leaf") } }
@@ -73,7 +86,7 @@ struct DashboardView: View {
 
             Card {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Diario").font(.headline)
+                    Text(tr("Diario", "Diary")).font(.headline)
                     ForEach(Array(model.save.history.suffix(8).reversed().enumerated()), id: \.offset) { _, e in
                         HStack(alignment: .firstTextBaseline) {
                             Text(e.detail)
@@ -85,6 +98,157 @@ struct DashboardView: View {
             }
         }
         .onAppear { nameDraft = model.save.spider.name }
+    }
+}
+
+/// Level progress: points in the current level and how many are missing to the next one.
+struct ProgressCard: View {
+    let xp: Double
+    let level: Int
+
+    var body: some View {
+        let floor = Progression.xpRequired(forLevel: level)
+        let next = Progression.xpRequired(forLevel: level + 1)
+        let have = Int((xp - floor).rounded(.down))
+        let need = Int((next - floor).rounded(.up))
+        let missing = max(0, need - have)
+        Card {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(tr("Progressione", "Progress")).font(.headline)
+                    Spacer()
+                    Text(tr("Livello \(level) → \(level + 1)", "Level \(level) → \(level + 1)"))
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(.purple)
+                }
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.quaternary)
+                        Capsule().fill(Color.purple.gradient)
+                            .frame(width: max(8, g.size.width * Progression.progressToNext(xp: xp).clamped01))
+                    }
+                }
+                .frame(height: 12)
+                HStack {
+                    Text(tr("\(have) / \(need) punti", "\(have) / \(need) points")).monospacedDigit()
+                    Spacer()
+                    Text(tr("ne mancano \(missing) al livello \(level + 1)", "\(missing) more to level \(level + 1)"))
+                        .foregroundStyle(.secondary).monospacedDigit()
+                }
+                .font(.callout)
+                Text(tr("Totale: \(Int(xp)) punti. Si guadagnano cacciando, con le coccole, giocando, tessendo ragnatele, con le mute e passando tempo insieme.",
+                        "Total: \(Int(xp)) points. Earned by hunting, cuddles, games, weaving webs, molting and spending time together."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// How the spider feels right now.
+struct MoodCard: View {
+    @ObservedObject var model: NestModel
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(tr("Come sta", "How it feels")).font(.headline)
+                HStack(spacing: 14) {
+                    Image(systemName: model.mood.symbol)
+                        .font(.system(size: 30))
+                        .foregroundStyle(color(model.mood))
+                        .frame(width: 44)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(model.mood.localizedName).font(.title2.weight(.semibold))
+                        Text(description(model.mood)).font(.callout).foregroundStyle(.secondary)
+                    }
+                }
+                Divider()
+                HStack {
+                    Text(tr("Emozione adesso", "Feeling right now")).foregroundStyle(.secondary)
+                    Spacer()
+                    Text(model.emote?.localizedName ?? (model.isRunning ? model.state.localizedName : tr("In pausa", "Paused")))
+                        .fontWeight(.medium)
+                }
+                .font(.callout)
+                if let g = model.game {
+                    Label(tr("Sta giocando: \(Int(g.remaining.rounded(.up))) s, \(g.score) prese", "Playing: \(Int(g.remaining.rounded(.up))) s, \(g.score) catches"),
+                          systemImage: "gamecontroller")
+                        .font(.callout)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func color(_ m: Mood) -> Color {
+        switch m {
+        case .happy: return .pink
+        case .playful: return .purple
+        case .calm: return .green
+        case .curious: return .teal
+        case .angry: return .red
+        case .scared: return .orange
+        case .sleepy: return .indigo
+        case .hungry: return .brown
+        case .bored: return .gray
+        }
+    }
+
+    private func description(_ m: Mood) -> String {
+        switch m {
+        case .happy: return tr("Ha mangiato da poco o si è goduto le coccole.", "It ate recently or enjoyed some cuddles.")
+        case .playful: return tr("È nel pieno di un gioco con te.", "It's in the middle of a game with you.")
+        case .calm: return tr("Tutto tranquillo sul desktop.", "All quiet on the desktop.")
+        case .curious: return tr("Sta esplorando o tiene d'occhio il cursore.", "Exploring or keeping an eye on the cursor.")
+        case .angry: return tr("Qualcuno gli ha rovinato la tela o lo ha stuzzicato troppo. Lascialo sbollire.", "Someone wrecked its web or teased it too much. Let it cool down.")
+        case .scared: return tr("Si è spaventato: muovi il cursore con calma.", "It got scared: move the cursor gently.")
+        case .sleepy: return tr("È stanco o sta dormendo.", "It's tired or asleep.")
+        case .hungry: return tr("Ha fame: dagli un insetto o lancia la pioggia di insetti.", "It's hungry: hand it an insect or start an insect rain.")
+        case .bored: return tr("Si annoia: prova a giocare con l'esca.", "It's bored: try playing with the lure.")
+        }
+    }
+}
+
+/// Results of games and hand-feeding.
+struct GamesCard: View {
+    @ObservedObject var model: NestModel
+
+    var body: some View {
+        let g = model.save.games
+        Card {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text(tr("Giochi", "Games")).font(.headline)
+                    Spacer()
+                    if model.game == nil {
+                        Button(tr("Esca", "Lure")) { model.controller.startGame(.lure) }
+                        Button(tr("Pioggia di insetti", "Insect rain")) { model.controller.startGame(.rush) }
+                    } else {
+                        Button(tr("Termina il gioco", "End game")) { model.controller.endGame() }
+                    }
+                }
+                HStack(spacing: 24) {
+                    LabeledValue(title: tr("Imboccato", "Hand-fed"), value: "\(g.handFed)")
+                    LabeledValue(title: tr("Prese all'esca", "Lure catches"), value: "\(g.lureCatches)")
+                    LabeledValue(title: tr("Record esca", "Lure record"), value: "\(g.lureBest)")
+                    LabeledValue(title: tr("Record pioggia", "Rain record"), value: "\(g.rushBest)")
+                }
+                Text(tr("Trascina un insetto vicino al ragno per imboccarlo, oppure sulla ragnatela per farcelo restare.",
+                        "Drag an insect next to the spider to feed it, or onto the web to leave it there."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+struct LabeledValue: View {
+    let title: String
+    let value: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(value).font(.title3.weight(.semibold)).monospacedDigit()
+        }
     }
 }
 

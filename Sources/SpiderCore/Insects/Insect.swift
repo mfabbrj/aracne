@@ -6,6 +6,8 @@ public enum InsectPhase: Sendable, Equatable {
     case stuck(node: Int)              // caught in the web, struggling
     case grabbed                       // held by the spider
     case wrapped                       // wrapped in silk, being eaten
+    case carried                       // held by the user's cursor
+    case lure                          // toy fly on a string that follows the cursor
     case leaving
 }
 
@@ -22,6 +24,8 @@ public struct Insect: Sendable, Identifiable {
     public var wingPhase: Double = 0
     public var glow: Double = 0              // firefly light 0...1
     public var struggle: Double = 0          // 0...1 visual shaking when stuck
+    public var wrap: Double = 0              // 0...1 silk wrapped around the prey
+    public var eaten: Double = 0             // 0...1 progress of the meal
     public var exitPoint: Vec2
     var wanderTarget: Vec2
     var retargetTimer: Double = 0
@@ -31,7 +35,7 @@ public struct Insect: Sendable, Identifiable {
 
     public var isCatchable: Bool {
         switch phase {
-        case .flying, .landed, .stuck: return true
+        case .flying, .landed, .stuck, .lure: return true
         default: return false
         }
     }
@@ -61,6 +65,9 @@ public struct Insect: Sendable, Identifiable {
         }
 
         switch phase {
+        case .carried, .lure:
+            struggle = phase == .carried ? 0.7 : 0
+            return
         case .stuck:
             struggle = 0.5 + 0.5 * abs(noise.value(age * 6))
             return
@@ -111,6 +118,8 @@ public struct Insect: Sendable, Identifiable {
             if phase == .flying && rng.chance(dt * 0.04) { phase = .landed(remaining: rng.range(1.5, 5)) }
         case .flutter:
             desired = desired.rotated(by: n * 0.9) + Vec2(0, sin(age * 5) * speed * 0.4)
+        case .sail:
+            desired = desired.rotated(by: n * 0.7) + Vec2(0, sin(age * 3.2) * speed * 0.7)
         case .glide:
             desired = desired.rotated(by: n * 0.5) * 0.8
         }

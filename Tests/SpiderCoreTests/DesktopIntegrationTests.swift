@@ -36,7 +36,7 @@ struct DesktopIntegrationTests {
 
     @Test func oneOverlayPerDisplayAndDynamicClickThrough() throws {
         let world = TestSupport.world()
-        world.setTerrain(ScreenGeometry.currentTerrain())
+        world.setTerrain(ScreenGeometry.currentTerrain(AppSettings()))
         let overlay = OverlayManager(world: world, layerMode: .aboveWindows, joinFullscreen: false)
         overlay.rebuildWindows()
         #expect(overlay.windows.count == NSScreen.screens.count)
@@ -61,5 +61,17 @@ struct DesktopIntegrationTests {
         let img = StatusBarController.makeIcon()
         #expect(img.isTemplate)
         #expect(img.size == NSSize(width: 18, height: 18))
+    }
+}
+
+extension DesktopIntegrationTests {
+    @Test func displayModeRestrictsTerrain() {
+        var s = AppSettings()
+        #expect(ScreenGeometry.currentTerrain(s).regions.count == NSScreen.screens.count)
+        s.displayMode = .main
+        #expect(ScreenGeometry.currentTerrain(s).regions.count == 1)
+        s.displayMode = .specific
+        s.displayID = 0xDEAD   // not connected: falls back to the main display
+        #expect(ScreenGeometry.allowedScreens(s).first?.displayID == NSScreen.screens.first?.displayID)
     }
 }

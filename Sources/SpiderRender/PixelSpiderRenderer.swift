@@ -7,7 +7,7 @@ import SpiderCore
 /// with nearest-neighbour sampling.
 enum PixelSpiderRenderer {
     static func draw(_ pose: SpiderPose, in ctx: CGContext, shadow: Bool) {
-        let px = max(1, pose.look.pixelSize)
+        let px = max(0.5, pose.look.pixelSize)
         let box = bounds(pose, shadow: shadow)
         // Snap to the world grid so pixels don't shimmer while the spider moves.
         let x0 = (box.minX / px).rounded(.down), y0 = (box.minY / px).rounded(.down)
@@ -76,5 +76,26 @@ enum PixelSpiderRenderer {
                 buf[i] = c.0; buf[i + 1] = c.1; buf[i + 2] = c.2; buf[i + 3] = c.3
             }
         }
+    }
+
+    /// Draws `content` (world coordinates) on a coarse grid of `px` points inside `box`.
+    static func rasterize(box: CGRect, px: Double, into ctx: CGContext, content: (CGContext) -> Void) {
+        let x0 = (box.minX / px).rounded(.down), y0 = (box.minY / px).rounded(.down)
+        let w = Int((box.maxX / px).rounded(.up) - x0) + 2
+        let h = Int((box.maxY / px).rounded(.up) - y0) + 2
+        guard w > 2, h > 2, w < 2048, h < 2048,
+              let bmp = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+        bmp.setShouldAntialias(false)
+        bmp.setAllowsAntialiasing(false)
+        bmp.scaleBy(x: 1 / px, y: 1 / px)
+        bmp.translateBy(x: -(x0 - 1) * px, y: -(y0 - 1) * px)
+        content(bmp)
+        guard let image = bmp.makeImage() else { return }
+        ctx.saveGState()
+        ctx.interpolationQuality = .none
+        ctx.draw(image, in: CGRect(x: (x0 - 1) * px, y: (y0 - 1) * px, width: Double(w) * px, height: Double(h) * px))
+        ctx.restoreGState()
     }
 }

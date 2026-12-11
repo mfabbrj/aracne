@@ -300,6 +300,17 @@ enum CuteSpiderRenderer {
             ctx.setFillColor(CGColor(gray: 1, alpha: 0.95))
             ctx.fillEllipse(in: rect(pc + Vec2(-0.5, 0.8), Vec2(pupilR * 0.4, pupilR * 0.4)))
         }
+        if pose.expression == .angry {
+            // Frowning lid: low over the inner front corner of each eye.
+            ctx.setFillColor(pal.body.cg)
+            let lid = CGMutablePath()
+            lid.move(to: (c + Vec2(R * 1.4, side * R * 1.3)).cg)
+            lid.addLine(to: (c + Vec2(R * 1.4, -side * R * 1.4)).cg)
+            lid.addLine(to: (c + Vec2(-R * 0.2, -side * R * 1.4)).cg)
+            lid.closeSubpath()
+            ctx.addPath(lid)
+            ctx.fillPath()
+        }
         if pose.expression == .focused {
             ctx.setFillColor(pal.body.cg)
             let lid = CGMutablePath()
@@ -316,6 +327,15 @@ enum CuteSpiderRenderer {
             ctx.setStrokeColor(pal.outline.cg)
             ctx.setLineWidth(0.9)
             ctx.strokeEllipse(in: eye)
+        }
+        if pose.expression == .angry {
+            // V-shaped brows: inner ends low over the eyes.
+            ctx.setStrokeColor(pal.outline.cg)
+            ctx.setLineWidth(max(1.4, R * 0.42))
+            ctx.setLineCap(.round)
+            ctx.move(to: (c + Vec2(R * 0.9, -side * R * 0.7)).cg)
+            ctx.addLine(to: (c + Vec2(R * 2.0, side * R * 0.9)).cg)
+            ctx.strokePath()
         }
     }
 
@@ -382,7 +402,12 @@ enum CuteSpiderRenderer {
 /// Palettes of the stylised spider, for customisation UIs.
 public enum SpiderPalettes {
     public static var count: Int { CuteSpiderRenderer.Palette.all.count }
-    public static func name(_ i: Int) -> String { CuteSpiderRenderer.Palette.all[i].name }
+    public static func name(_ i: Int) -> String {
+        let it = CuteSpiderRenderer.Palette.all[i].name
+        let en = ["Bosco": "Forest", "Notte": "Night", "Cenere": "Ash", "Ruggine": "Rust", "Prugna": "Plum",
+                  "Laguna": "Lagoon", "Fragola": "Strawberry", "Lilla": "Lilac", "Muschio": "Moss"]
+        return tr(it, en[it] ?? it)
+    }
     public static func colors(_ i: Int) -> (body: RGBA, accent: RGBA, outline: RGBA) {
         let p = CuteSpiderRenderer.Palette.all[i]
         return (p.body, p.accent, p.outline)

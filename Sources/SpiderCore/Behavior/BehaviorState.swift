@@ -43,25 +43,25 @@ public enum BehaviorState: String, Codable, CaseIterable, Sendable {
 
     public var localizedName: String {
         switch self {
-        case .idle: return "Immobile"
-        case .walking: return "Cammina"
-        case .exploring: return "Esplora"
-        case .watchingCursor: return "Osserva il cursore"
-        case .chasingCursor: return "Insegue il cursore"
-        case .hunting: return "Caccia"
-        case .attacking: return "Attacca"
-        case .eating: return "Mangia"
-        case .resting: return "Riposa"
-        case .sleeping: return "Dorme"
-        case .buildingWeb: return "Tesse la ragnatela"
-        case .climbingWeb: return "Si arrampica sulla tela"
-        case .hanging: return "Appeso a un filo"
-        case .grooming: return "Si pulisce"
-        case .startled: return "Spaventato"
-        case .escaping: return "Fugge"
-        case .molting: return "Muta"
-        case .held: return "In mano"
-        case .falling: return "Cade"
+        case .idle: return tr("Immobile", "Still")
+        case .walking: return tr("Cammina", "Walking")
+        case .exploring: return tr("Esplora", "Exploring")
+        case .watchingCursor: return tr("Osserva il cursore", "Watching the cursor")
+        case .chasingCursor: return tr("Insegue il cursore", "Chasing the cursor")
+        case .hunting: return tr("Caccia", "Hunting")
+        case .attacking: return tr("Attacca", "Attacking")
+        case .eating: return tr("Mangia", "Eating")
+        case .resting: return tr("Riposa", "Resting")
+        case .sleeping: return tr("Dorme", "Sleeping")
+        case .buildingWeb: return tr("Tesse la ragnatela", "Weaving its web")
+        case .climbingWeb: return tr("Si arrampica sulla tela", "Climbing the web")
+        case .hanging: return tr("Appeso a un filo", "Hanging from a thread")
+        case .grooming: return tr("Si pulisce", "Grooming")
+        case .startled: return tr("Spaventato", "Startled")
+        case .escaping: return tr("Fugge", "Fleeing")
+        case .molting: return tr("Muta", "Molting")
+        case .held: return tr("In mano", "Being held")
+        case .falling: return tr("Cade", "Falling")
         }
     }
 

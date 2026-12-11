@@ -10,6 +10,10 @@ public enum AracneMain {
             IconRenderer.renderIconset(to: URL(fileURLWithPath: args[i + 1]))
             return
         }
+        if args.contains("--unregister-login-item") {
+            LoginItem.setEnabled(false)
+            return
+        }
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
@@ -42,12 +46,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let nm = NestModel(controller: c)
         nestModel = nm
-        let nestWC = HostedWindowController(title: "Nest", size: NSSize(width: 960, height: 680), resizable: true) { NestView(model: nm, settings: sm) }
+        let nestWC = HostedWindowController(id: "Nest", title: tr("Tana", "Den"), size: NSSize(width: 960, height: 680), resizable: true) { NestView(model: nm, settings: sm) }
         nestWC.onShow = { nm.activate(); sm.reload() }
         nestWC.onClose = { nm.deactivate() }
         nest = nestWC
 
-        let settingsWC = HostedWindowController(title: "Impostazioni", size: NSSize(width: 600, height: 430), resizable: false) { SettingsView(model: sm) }
+        let settingsWC = HostedWindowController(id: "Impostazioni", title: tr("Impostazioni", "Settings"), size: NSSize(width: 600, height: 430), resizable: false) { SettingsView(model: sm) }
         settingsWC.onShow = { sm.reload() }
         settingsWindow = settingsWC
 

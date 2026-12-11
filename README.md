@@ -33,7 +33,7 @@ It is a native app built with Swift, AppKit, SwiftUI and Core Graphics. There is
   - *Pixel* (default) is crisp pixel art locked to the desktop's grid, so it never shimmers while moving.
   - *Smooth* is the same design with clean vector outlines.
   - *Realistic* adds hairs, a folium pattern and eight tiny eyes.
-- **Make it yours**: in the Nest, open *Customize* to change the palette, abdomen pattern, eye size, leg length, build, outline, blush and pixel size, all with a live preview.
+- **Make it yours**: in the Den, open *Customize* to change the palette, abdomen pattern, eye size, leg length, build, outline, blush and pixel size, all with a live preview.
   <br><img src="docs/images/looks.png" alt="Customisation examples">
 - **Believable motion**:
   - Each leg uses two-bone inverse kinematics.
@@ -41,11 +41,19 @@ It is a native app built with Swift, AppKit, SwiftUI and Core Graphics. There is
   - It jumps, drops on a silk dragline and swings like a pendulum.
 - **Behaviour engine**: 19 states, including exploring, chasing the cursor, hunting, ambushing, eating, sleeping, weaving, grooming, fleeing and molting. Hunger, energy, fear, boredom and the time of day all affect what it does next.
 - **Emergent personality**: curiosity, boldness, shyness, activity, hunting drive, interest in the cursor and night activity come from what actually happened, not from dice rolls.
-- **Living webs**: the spider spins webs thread by thread, with Verlet physics. Drag the mouse through a web to break it, and the spider will repair it.
-- **Insects**: gnats, mosquitoes, flies, moths, hawk moths and fireflies. Each one flies differently, has its own rarity and can get stuck in the web.
+- **Visible emotions**: hearts when it enjoys your cuddles, an anger mark and a frown when you wreck its web, a sweat drop when scared, "!" when it spots prey, Zzz when asleep. Anger builds up and cools down, and not every spider likes being stroked.
+  <br><img src="docs/images/emotions.png" alt="Emotions">
+- **Play with it**:
+  - grab an insect with the mouse and drop it next to the spider to feed it, or on the web to leave it there;
+  - *Lure*: a toy fly on a string follows your cursor and the spider stalks and pounces on it;
+  - *Insect rain*: 45 seconds of insects around the spider: how many can it catch?
+- **Living webs**: the spider spins webs thread by thread in a corner or along an edge of the screen, every anchor line attached to the screen border. Verlet physics. Drag the mouse through a web to break it, and the spider will repair it.
+- **13 insects**: fruit flies, mosquitoes, houseflies, moths, hawk moths, fireflies, crane flies, ladybirds, lacewings, mayflies, cabbage whites, wasps and dragonflies. Each one flies differently, has its own rarity and can get stuck in the web.
+  <br><img src="docs/images/insects-strip.png" alt="Insects">
 - **Growth**: XP and levels with no cap. When it molts, the spider leaves its old skin on the desktop.
-- **Nest window**: dashboard, customization, attendance calendar, personality profile, bestiary, photo album and molt collection.
-- **Menu bar** controls and **Settings** in nine categories.
+- **The Den**: dashboard with level progress, mood and needs, games, customization, attendance calendar, personality profile, bestiary, photo album and molt collection.
+- **Multiple displays**: use all displays, only the main one, or a specific one. Unplug a display and the spider, its web and its molts move to the remaining one, in the same corner: nothing is lost.
+- **Menu bar** controls, **Settings** in nine categories, **Italian and English**, opens at login.
 - **Good macOS citizen**:
   - one transparent overlay per display, which only takes clicks on the spider itself;
   - works with Spaces and Retina displays;
@@ -96,18 +104,24 @@ Aracne è un compagno da scrivania per macOS: un piccolo ragno che cammina sullo
   - *Pixel* (predefinito) è una pixel art nitida ancorata alla griglia del desktop, quindi non sfarfalla mentre si muove.
   - *Morbido* è lo stesso disegno con contorni lisci.
   - *Realistico* ha peluria, folium e otto occhietti.
-- **Personalizzazione**: nel Nido, sezione *Personalizza*, scegli palette, motivo dell'addome, grandezza degli occhi, lunghezza delle zampe, corporatura, contorno, guance e grandezza dei pixel, con anteprima dal vivo.
+- **Personalizzazione**: nella Tana, sezione *Personalizza*, scegli palette, motivo dell'addome, grandezza degli occhi, lunghezza delle zampe, corporatura, contorno, guance e grandezza dei pixel, con anteprima dal vivo.
 - **Movimento credibile**:
   - ogni zampa usa la cinematica inversa a due ossa;
   - il ragno cammina con un'andatura a tetrapodi alternati;
   - salta, si cala sul filo di seta e oscilla come un pendolo.
 - **Motore comportamentale**: 19 stati, tra cui esplora, insegue il cursore, caccia, agguato, mangia, dorme, tesse, si pulisce, fugge e fa la muta. Le scelte dipendono da fame, energia, paura, noia e ora del giorno.
 - **Personalità emergente**: curiosità, audacia, timidezza, attività, propensione alla caccia, interesse per il cursore e attività notturna nascono da ciò che succede davvero, non dal caso.
-- **Ragnatele vive**: il ragno le tesse filo per filo, con fisica Verlet. Se ci passi sopra trascinando il mouse si rompono, e il ragno le ripara.
-- **Insetti**: moscerini, zanzare, mosche, falene, sfingi e lucciole. Ognuno vola in modo diverso, ha una sua rarità e può restare impigliato nella tela.
+- **Emozioni visibili**: cuori quando gradisce le coccole, segno di rabbia e sopracciglia aggrottate se gli rovini la tela, goccia di sudore quando si spaventa, "!" quando vede una preda, Zzz quando dorme. La rabbia sale e sbollisce, e non tutti i ragni amano le carezze.
+- **Gioca con lui**:
+  - prendi un insetto con il mouse e lascialo vicino al ragno per imboccarlo, oppure sulla tela per lasciarcelo;
+  - *Esca*: una mosca finta appesa a un filo segue il cursore e il ragno la bracca e ci salta sopra;
+  - *Pioggia di insetti*: 45 secondi di insetti attorno al ragno, quanti ne cattura?
+- **Ragnatele vive**: il ragno le tesse filo per filo in un angolo o lungo un bordo dello schermo, con ogni filo di ancoraggio attaccato al bordo. Fisica Verlet. Se ci passi sopra trascinando il mouse si rompono, e il ragno le ripara.
+- **13 insetti**: moscerini, zanzare, mosche, falene, sfingi, lucciole, tipule, coccinelle, crisope, efemere, cavolaie, vespe e libellule. Ognuno vola in modo diverso, ha una sua rarità e può restare impigliato nella tela.
 - **Crescita**: XP e livelli senza tetto. Con la muta il ragno lascia sul desktop la vecchia pelle.
-- **Nido**: dashboard, personalizzazione, calendario delle presenze, profilo della personalità, bestiario, album fotografico e collezione delle mute.
-- **Menu bar** per i controlli e **Impostazioni** in nove categorie.
+- **Tana**: dashboard con progressione del livello, umore e bisogni, giochi, personalizzazione, calendario delle presenze, profilo della personalità, bestiario, album fotografico e collezione delle mute.
+- **Più monitor**: tutti, solo il principale o uno a scelta. Se scolleghi un monitor, ragno, ragnatela e mute si spostano su quello rimasto, nello stesso angolo: non si perde nulla.
+- **Menu bar** per i controlli, **Impostazioni** in nove categorie, **italiano e inglese**, si apre all'accesso.
 - **Integrazione con macOS**:
   - un overlay trasparente per ogni monitor, che cattura i clic solo sopra il ragno;
   - funziona con Spaces e Retina;

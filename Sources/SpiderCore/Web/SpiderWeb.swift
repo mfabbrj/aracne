@@ -77,17 +77,45 @@ public final class SpiderWeb {
 
     public convenience init(hub: Vec2, radius: Double, terrain: Terrain, seed: UInt64, config: SimulationConfig = .standard) {
         var rng = SeededRandom(seed: seed)
-        // Anchor directions biased toward up/sides so the web "hangs" naturally.
-        let count = 5
-        var anchors: [Vec2] = []
-        let base = rng.range(0, 2 * .pi)
-        for i in 0..<count {
-            let a = base + Double(i) * 2 * .pi / Double(count) + rng.range(-0.25, 0.25)
-            let p = hub + Vec2.fromAngle(a, length: radius * rng.range(1.35, 1.6))
-            anchors.append(terrain.clamp(p))
+        var anchors = SpiderWeb.edgeAnchors(hub: hub, radius: radius, terrain: terrain, rng: &rng)
+        if anchors.count < 3 {
+            // No screen edge within reach: fall back to free anchors around the hub.
+            anchors = []
+            let base = rng.range(0, 2 * .pi)
+            for i in 0..<5 {
+                let a = base + Double(i) * 2 * .pi / 5 + rng.range(-0.25, 0.25)
+                anchors.append(terrain.clamp(hub + Vec2.fromAngle(a, length: radius * rng.range(1.35, 1.6))))
+            }
         }
         self.init(blueprint: WebBlueprint(seed: seed, hub: hub, radius: radius, anchors: anchors,
                                           stepsCompleted: 0, brokenThreads: [], createdAt: Date()), config: config)
+    }
+
+    /// Anchor points on the edges of the display that contains the hub: rays cast from the hub,
+    /// kept when the edge is within reach, then thinned out so they are well spread.
+    static func edgeAnchors(hub: Vec2, radius: Double, terrain: Terrain, rng: inout SeededRandom) -> [Vec2] {
+        guard let region = terrain.region(containing: hub) else { return [] }
+        let reach = radius * 2.8
+        var hits: [(angle: Double, dist: Double, p: Vec2)] = []
+        let n = 72
+        let jitter = rng.range(0, 2 * .pi / Double(n))
+        for i in 0..<n {
+            let a = jitter + Double(i) * 2 * .pi / Double(n)
+            let d = Vec2.fromAngle(a, length: 1)
+            var t = Double.infinity
+            if d.x > 1e-6 { t = min(t, (region.maxX - hub.x) / d.x) }
+            if d.x < -1e-6 { t = min(t, (region.minX - hub.x) / d.x) }
+            if d.y > 1e-6 { t = min(t, (region.maxY - hub.y) / d.y) }
+            if d.y < -1e-6 { t = min(t, (region.minY - hub.y) / d.y) }
+            guard t.isFinite, t > radius * 1.1, t < reach else { continue }
+            hits.append((a, t, hub + d * (t - 1)))
+        }
+        // Greedy: shortest first, at least ~30° apart.
+        var chosen: [(angle: Double, dist: Double, p: Vec2)] = []
+        for h in hits.sorted(by: { $0.dist < $1.dist }) where chosen.count < 5 {
+            if chosen.allSatisfy({ abs(wrapAngle($0.angle - h.angle)) > 0.5 }) { chosen.append(h) }
+        }
+        return chosen.sorted { $0.angle < $1.angle }.map(\.p)
     }
 
     public init(blueprint: WebBlueprint, config: SimulationConfig = .standard) {

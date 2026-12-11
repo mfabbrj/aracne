@@ -6,7 +6,7 @@ struct BestiaryView: View {
 
     var body: some View {
         let found = model.save.bestiary.values.filter(\.isDiscovered).count
-        SectionPage(title: "Bestiario", subtitle: "\(found) specie scoperte su \(InsectSpecies.allCases.count). Le specie non ancora catturate appaiono come sagome.") {
+        SectionPage(title: tr("Bestiario", "Bestiary"), subtitle: tr("\(found) specie scoperte su \(InsectSpecies.allCases.count). Le specie non ancora catturate appaiono come sagome.", "\(found) of \(InsectSpecies.allCases.count) species found. Species not caught yet appear as silhouettes.")) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 14)], spacing: 14) {
                 ForEach(InsectSpecies.allCases, id: \.self) { s in
                     let e = model.save.entry(for: s)
@@ -18,7 +18,7 @@ struct BestiaryView: View {
                                 }
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(e.isDiscovered ? s.displayName : "???").font(.headline)
-                                    Text(e.isDiscovered ? s.scientificName : "Specie sconosciuta").font(.caption).italic().foregroundStyle(.secondary)
+                                    Text(e.isDiscovered ? s.scientificName : tr("Specie sconosciuta", "Unknown species")).font(.caption).italic().foregroundStyle(.secondary)
                                     Text(s.rarity.localizedName).font(.caption.weight(.semibold))
                                         .foregroundStyle(rarityColor(s.rarity))
                                 }
@@ -27,12 +27,12 @@ struct BestiaryView: View {
                                 Text(s.speciesDescription).font(.callout).fixedSize(horizontal: false, vertical: true)
                                 Divider()
                                 HStack {
-                                    Label("\(e.captures)", systemImage: "scope").help("Catture")
+                                    Label("\(e.captures)", systemImage: "scope").help(tr("Catture", "Catches"))
                                     Spacer()
-                                    if let d = e.firstCapture { Text("Prima: \(Format.date(d))").font(.caption).foregroundStyle(.secondary) }
+                                    if let d = e.firstCapture { Text(tr("Prima: ", "First: ") + Format.date(d)).font(.caption).foregroundStyle(.secondary) }
                                 }
                             } else {
-                                Text(e.encounters > 0 ? "Avvistato \(e.encounters) volte, mai catturato." : "Non ancora incontrato.")
+                                Text(e.encounters > 0 ? tr("Avvistato \(e.encounters) volte, mai catturato.", "Seen \(e.encounters) times, never caught.") : tr("Non ancora incontrato.", "Not met yet."))
                                     .font(.callout).foregroundStyle(.secondary)
                             }
                         }
@@ -59,17 +59,17 @@ struct AlbumView: View {
     private var selected: PhotoRecord? { get { _selected.wrappedValue } nonmutating set { _selected.wrappedValue = newValue } }
 
     var body: some View {
-        SectionPage(title: "Album fotografico", subtitle: "Le foto ritraggono solo il ragno, la sua tela e le sue prede: mai il contenuto del desktop.") {
+        SectionPage(title: tr("Album fotografico", "Photo album"), subtitle: tr("Le foto ritraggono solo il ragno, la sua tela e le sue prede: mai il contenuto del desktop.", "Photos only show the spider, its web and its prey: never what is on your desktop.")) {
             HStack {
-                Button { model.takePhoto() } label: { Label("Scatta una foto", systemImage: "camera") }
+                Button { model.takePhoto() } label: { Label(tr("Scatta una foto", "Take a photo"), systemImage: "camera") }
                     .buttonStyle(.borderedProminent)
-                Button { model.reveal(model.media.photosURL) } label: { Label("Mostra cartella", systemImage: "folder") }
+                Button { model.reveal(model.media.photosURL) } label: { Label(tr("Mostra cartella", "Show folder"), systemImage: "folder") }
                 Spacer()
-                Text("\(model.save.photos.count) foto").foregroundStyle(.secondary)
+                Text(tr("\(model.save.photos.count) foto", "\(model.save.photos.count) photos")).foregroundStyle(.secondary)
             }
             if model.save.photos.isEmpty {
                 Card {
-                    Text("L'album si riempirà da solo nei momenti speciali — prima cattura di una specie, muta, nuovo livello, nuova ragnatela — oppure con i tuoi scatti.")
+                    Text(tr("L'album si riempirà da solo nei momenti speciali — prima cattura di una specie, muta, nuovo livello, nuova ragnatela — oppure con i tuoi scatti.", "The album fills up by itself at special moments (first catch of a species, molt, new level, new web) or with your own shots."))
                         .foregroundStyle(.secondary)
                 }
             } else {
@@ -95,12 +95,12 @@ struct AlbumView: View {
                     .frame(width: 640, height: 480)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 Text(p.caption).font(.title3.weight(.semibold))
-                Text("\(p.reason.localizedName) · Livello \(p.level) · \(Format.dateTime(p.date))").foregroundStyle(.secondary)
+                Text("\(p.reason.localizedName) · \(tr("Livello", "Level")) \(p.level) · \(Format.dateTime(p.date))").foregroundStyle(.secondary)
                 HStack {
-                    Button("Mostra nel Finder") { model.reveal(model.media.photoURL(p)) }
-                    Button("Elimina", role: .destructive) { model.delete(p); selected = nil }
+                    Button(tr("Mostra nel Finder", "Show in Finder")) { model.reveal(model.media.photoURL(p)) }
+                    Button(tr("Elimina", "Delete"), role: .destructive) { model.delete(p); selected = nil }
                     Spacer()
-                    Button("Chiudi") { selected = nil }.keyboardShortcut(.defaultAction)
+                    Button(tr("Chiudi", "Close")) { selected = nil }.keyboardShortcut(.defaultAction)
                 }
             }
             .padding(20)
@@ -126,17 +126,17 @@ struct MoltsView: View {
     var body: some View {
         let s = model.save.spider
         let next = Progression.moltLevel(forMolt: s.moltCount + 1)
-        SectionPage(title: "Collezione delle mute", subtitle: "Ogni esoscheletro abbandonato racconta una tappa della crescita.") {
+        SectionPage(title: tr("Collezione delle mute", "Molt collection"), subtitle: tr("Ogni esoscheletro abbandonato racconta una tappa della crescita.", "Every shed exoskeleton tells a stage of growth.")) {
             Card {
                 HStack {
                     Image(systemName: "arrow.up.forward.circle")
-                    Text(s.pendingMolt ? "Prossima muta: imminente." : "Prossima muta al livello \(next) (ora livello \(s.level)).")
+                    Text(s.pendingMolt ? tr("Prossima muta: imminente.", "Next molt: any moment now.") : tr("Prossima muta al livello \(next) (ora livello \(s.level)).", "Next molt at level \(next) (now level \(s.level))."))
                     Spacer()
-                    Text("Dimensione attuale ×\(String(format: "%.2f", s.growth))").foregroundStyle(.secondary)
+                    Text(tr("Dimensione attuale", "Current size") + " ×\(String(format: "%.2f", s.growth))").foregroundStyle(.secondary)
                 }
             }
             if model.save.molts.isEmpty {
-                Card { Text("Nessuna muta ancora: la prima avverrà al livello \(Progression.moltLevel(forMolt: 1)).").foregroundStyle(.secondary) }
+                Card { Text(tr("Nessuna muta ancora: la prima avverrà al livello \(Progression.moltLevel(forMolt: 1)).", "No molts yet: the first one comes at level \(Progression.moltLevel(forMolt: 1)).")).foregroundStyle(.secondary) }
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 250), spacing: 12)], spacing: 12) {
                     ForEach(model.save.molts.reversed()) { m in
@@ -150,10 +150,10 @@ struct MoltsView: View {
                                 }
                                 .frame(width: 96, height: 96)
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text("Muta n° \(m.moltNumber)").font(.headline)
+                                    Text(tr("Muta n° \(m.moltNumber)", "Molt #\(m.moltNumber)")).font(.headline)
                                     Text(m.materialName).font(.callout)
-                                    Text("Livello \(m.level) · taglia ×\(String(format: "%.2f", m.sizeFactor))").font(.caption).foregroundStyle(.secondary)
-                                    Text("\(Format.date(m.date)) · età \(Format.duration(m.ageSecondsAtMolt))").font(.caption).foregroundStyle(.secondary)
+                                    Text(tr("Livello", "Level") + " \(m.level) · " + tr("taglia", "size") + " ×\(String(format: "%.2f", m.sizeFactor))").font(.caption).foregroundStyle(.secondary)
+                                    Text("\(Format.date(m.date)) · " + tr("età", "age") + " \(Format.duration(m.ageSecondsAtMolt))").font(.caption).foregroundStyle(.secondary)
                                 }
                             }
                         }

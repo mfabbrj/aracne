@@ -28,7 +28,8 @@ public struct SpiderLook: Codable, Equatable, Sendable {
     public var chubbiness = 1.0           // 0.9 ... 1.2
     public var outline = true
     public var blush = false
-    public var pixelSize = 2.0            // points per pixel, 1 ... 4
+    public var pixelSize = 1.0            // points per pixel, 0.5 ... 3
+    var v = 2                             // look format; v1 used 2 pt pixels by default
 
     public init() {}
 
@@ -43,8 +44,17 @@ public struct SpiderLook: Codable, Equatable, Sendable {
         chubbiness = v(.chubbiness, d.chubbiness).clamped(0.9, 1.2)
         outline = v(.outline, d.outline)
         blush = v(.blush, d.blush)
-        pixelSize = v(.pixelSize, d.pixelSize).clamped(1, 4)
+        pixelSize = v(.pixelSize, d.pixelSize).clamped(0.5, 3)
+        // Pixels were made smaller in v2: older saves start from the new default.
+        if !c.contains(.v) { pixelSize = d.pixelSize }
     }
+}
+
+/// Which displays the spider, its webs and the insects may use.
+public enum DisplayMode: String, Codable, CaseIterable, Sendable {
+    case all        // every connected display
+    case main       // only the main display (the one with the menu bar)
+    case specific   // only `AppSettings.displayID`, or the main display when it is not connected
 }
 
 public enum EnergyMode: String, Codable, CaseIterable, Sendable {
@@ -65,7 +75,11 @@ public struct AppSettings: Codable, Equatable, Sendable {
     // General
     public var spiderVisible = true
     public var paused = false
-    public var launchAtLogin = false
+    public var launchAtLogin = true
+    public var loginItemOffered = false      // launch at login has been registered once
+    public var language: AppLanguage = .system
+    public var displayMode: DisplayMode = .all
+    public var displayID: UInt32 = 0
 
     // Appearance
     public var spiderScale = 1.0             // 0.6 ... 1.8
@@ -88,6 +102,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var interactionIntensity = 0.5    // 0 ... 1
     public var draggingEnabled = true
     public var webBreakingEnabled = true
+    public var preyHandlingEnabled = true    // pick up insects with the mouse and feed them
 
     // Animation
     public var smoothAnimations = true       // false = fewer idle micro-animations
@@ -120,6 +135,12 @@ public struct AppSettings: Codable, Equatable, Sendable {
         spiderVisible = v(.spiderVisible, d.spiderVisible)
         paused = v(.paused, d.paused)
         launchAtLogin = v(.launchAtLogin, d.launchAtLogin)
+        loginItemOffered = v(.loginItemOffered, d.loginItemOffered)
+        // Launch at login became the default: saves from before turn it on once.
+        if !c.contains(.loginItemOffered) { launchAtLogin = true }
+        language = v(.language, d.language)
+        displayMode = v(.displayMode, d.displayMode)
+        displayID = v(.displayID, d.displayID)
         spiderScale = v(.spiderScale, d.spiderScale)
         webOpacity = v(.webOpacity, d.webOpacity)
         layerMode = v(.layerMode, d.layerMode)
@@ -136,6 +157,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         interactionIntensity = v(.interactionIntensity, d.interactionIntensity)
         draggingEnabled = v(.draggingEnabled, d.draggingEnabled)
         webBreakingEnabled = v(.webBreakingEnabled, d.webBreakingEnabled)
+        preyHandlingEnabled = v(.preyHandlingEnabled, d.preyHandlingEnabled)
         smoothAnimations = v(.smoothAnimations, d.smoothAnimations)
         soundEnabled = v(.soundEnabled, d.soundEnabled)
         soundVolume = v(.soundVolume, d.soundVolume)

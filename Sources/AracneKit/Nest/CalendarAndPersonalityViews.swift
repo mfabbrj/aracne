@@ -10,6 +10,7 @@ struct PresenceCalendarView: View {
     private var calendar: Calendar {
         var c = Calendar.current
         c.firstWeekday = 2
+        c.locale = L10n.locale
         return c
     }
 
@@ -26,13 +27,13 @@ struct PresenceCalendarView: View {
         let total = seconds.reduce(0, +)
         let activeDays = seconds.filter { $0 > 60 }.count
 
-        SectionPage(title: "Calendario", subtitle: "Ogni giorno mostra quanto tempo avete trascorso insieme.") {
+        SectionPage(title: tr("Calendario", "Calendar"), subtitle: tr("Ogni giorno mostra quanto tempo avete trascorso insieme.", "Each day shows how much time you spent together.")) {
             HStack {
                 Button { monthOffset -= 1 } label: { Image(systemName: "chevron.left") }
-                Text(first.formatted(.dateTime.month(.wide).year())).font(.title2.weight(.semibold)).frame(minWidth: 200)
+                Text(first.formatted(Date.FormatStyle().month(.wide).year().locale(L10n.locale))).font(.title2.weight(.semibold)).frame(minWidth: 200)
                 Button { monthOffset += 1 } label: { Image(systemName: "chevron.right") }.disabled(monthOffset >= 0)
                 Spacer()
-                if monthOffset != 0 { Button("Oggi") { monthOffset = 0 } }
+                if monthOffset != 0 { Button(tr("Oggi", "Today")) { monthOffset = 0 } }
             }
             Card {
                 let cols = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
@@ -47,9 +48,9 @@ struct PresenceCalendarView: View {
                 }
             }
             HStack(spacing: 12) {
-                Stat(title: "Tempo nel mese", value: Format.duration(total), symbol: "clock")
-                Stat(title: "Giorni insieme", value: "\(activeDays)", symbol: "calendar")
-                Stat(title: "Totale", value: Format.duration(model.save.calendar.values.reduce(0, +)), symbol: "infinity")
+                Stat(title: tr("Tempo nel mese", "Time this month"), value: Format.duration(total), symbol: "clock")
+                Stat(title: tr("Giorni insieme", "Days together"), value: "\(activeDays)", symbol: "calendar")
+                Stat(title: tr("Totale", "Total"), value: Format.duration(model.save.calendar.values.reduce(0, +)), symbol: "infinity")
             }
         }
     }
@@ -80,8 +81,8 @@ private struct DayCell: View {
             }
         }
         .frame(height: 54)
-        .help(seconds > 30 ? Format.duration(seconds) : "Nessuna presenza")
-        .accessibilityLabel("Giorno \(day): \(seconds > 30 ? Format.duration(seconds) : "nessuna presenza")")
+        .help(seconds > 30 ? Format.duration(seconds) : tr("Nessuna presenza", "Not around"))
+        .accessibilityLabel(tr("Giorno", "Day") + " \(day): " + (seconds > 30 ? Format.duration(seconds) : tr("nessuna presenza", "not around")))
     }
 }
 
@@ -92,26 +93,27 @@ struct PersonalityView: View {
         let p = model.personality
         let st = model.save.stats
         let hours = st.totalSeconds / 3600
-        SectionPage(title: "Profilo comportamentale",
-                    subtitle: "Calcolato da \(String(format: "%.1f", hours)) ore di comportamento osservato. Ogni tratto parte neutro (50%) e si sposta solo con le esperienze reali.") {
+        SectionPage(title: tr("Profilo comportamentale", "Behaviour profile"),
+                    subtitle: tr("Calcolato da \(String(format: "%.1f", hours)) ore di comportamento osservato. Ogni tratto parte neutro (50%) e si sposta solo con le esperienze reali.",
+                                 "Based on \(String(format: "%.1f", hours)) hours of observed behaviour. Every trait starts neutral (50%) and only moves with real experiences.")) {
             Card {
                 VStack(spacing: 16) {
-                    TraitRow(name: "Curiosità", value: p.curiosity, detail: "Esplorazioni \(st.explorations) · finestre indagate \(st.windowInvestigations)")
-                    TraitRow(name: "Aggressività", value: p.aggression, detail: "Balzi sul cursore \(st.cursorPounces) · catture \(st.huntsSucceeded)")
-                    TraitRow(name: "Timidezza", value: p.shyness, detail: "Spaventi \(st.timesStartled) · fughe dal cursore \(st.cursorFlees)")
-                    TraitRow(name: "Attività", value: p.activity, detail: "Tempo attivo \(Format.duration(st.activeSecondsDay + st.activeSecondsNight))")
-                    TraitRow(name: "Propensione alla caccia", value: p.huntingDrive, detail: "Cacce iniziate \(st.huntsStarted) · prede ignorate \(st.insectsIgnored)")
-                    TraitRow(name: "Interesse per il cursore", value: p.cursorInterest, detail: "Avvicinamenti \(st.cursorApproaches) · ignorato \(st.cursorIgnored) volte")
-                    TraitRow(name: "Attività notturna", value: p.nocturnality, detail: "Notte \(Format.duration(st.activeSecondsNight)) · giorno \(Format.duration(st.activeSecondsDay))")
+                    TraitRow(name: tr("Curiosità", "Curiosity"), value: p.curiosity, detail: "Esplorazioni \(st.explorations) · finestre indagate \(st.windowInvestigations)")
+                    TraitRow(name: tr("Aggressività", "Aggression"), value: p.aggression, detail: "Balzi sul cursore \(st.cursorPounces) · catture \(st.huntsSucceeded)")
+                    TraitRow(name: tr("Timidezza", "Shyness"), value: p.shyness, detail: "Spaventi \(st.timesStartled) · fughe dal cursore \(st.cursorFlees)")
+                    TraitRow(name: tr("Attività", "Activity"), value: p.activity, detail: "Tempo attivo \(Format.duration(st.activeSecondsDay + st.activeSecondsNight))")
+                    TraitRow(name: tr("Propensione alla caccia", "Hunting drive"), value: p.huntingDrive, detail: "Cacce iniziate \(st.huntsStarted) · prede ignorate \(st.insectsIgnored)")
+                    TraitRow(name: tr("Interesse per il cursore", "Interest in the cursor"), value: p.cursorInterest, detail: "Avvicinamenti \(st.cursorApproaches) · ignorato \(st.cursorIgnored) volte")
+                    TraitRow(name: tr("Attività notturna", "Night activity"), value: p.nocturnality, detail: "Notte \(Format.duration(st.activeSecondsNight)) · giorno \(Format.duration(st.activeSecondsDay))")
                 }
             }
             Card {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Interazioni con te").font(.headline)
+                    Text(tr("Interazioni con te", "Interactions with you")).font(.headline)
                     HStack(spacing: 24) {
-                        Label("\(st.timesPetted) coccole", systemImage: "hand.raised")
-                        Label("\(st.timesPoked) tocchi", systemImage: "hand.point.up.left")
-                        Label("\(st.timesDragged) volte sollevato", systemImage: "arrow.up.and.down.and.arrow.left.and.right")
+                        Label(tr("\(st.timesPetted) coccole", "\(st.timesPetted) cuddles"), systemImage: "hand.raised")
+                        Label(tr("\(st.timesPoked) tocchi", "\(st.timesPoked) pokes"), systemImage: "hand.point.up.left")
+                        Label(tr("\(st.timesDragged) volte sollevato", "picked up \(st.timesDragged) times"), systemImage: "arrow.up.and.down.and.arrow.left.and.right")
                     }
                     .foregroundStyle(.secondary)
                 }

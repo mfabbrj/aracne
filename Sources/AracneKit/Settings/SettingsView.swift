@@ -31,15 +31,15 @@ struct SettingsView: View {
 
     var body: some View {
         TabView {
-            general.tabItem { Label("Generale", systemImage: "gearshape") }
-            appearance.tabItem { Label("Aspetto", systemImage: "paintpalette") }
-            behavior.tabItem { Label("Comportamento", systemImage: "figure.walk") }
-            interaction.tabItem { Label("Interazione", systemImage: "cursorarrow.motionlines") }
-            animation.tabItem { Label("Animazioni", systemImage: "wand.and.stars") }
+            general.tabItem { Label(tr("Generale", "General"), systemImage: "gearshape") }
+            appearance.tabItem { Label(tr("Aspetto", "Appearance"), systemImage: "paintpalette") }
+            behavior.tabItem { Label(tr("Comportamento", "Behaviour"), systemImage: "figure.walk") }
+            interaction.tabItem { Label(tr("Interazione", "Interaction"), systemImage: "cursorarrow.motionlines") }
+            animation.tabItem { Label(tr("Animazioni", "Animation"), systemImage: "wand.and.stars") }
             audio.tabItem { Label("Audio", systemImage: "speaker.wave.2") }
             privacy.tabItem { Label("Privacy", systemImage: "hand.raised") }
-            performance.tabItem { Label("Prestazioni", systemImage: "bolt") }
-            notifications.tabItem { Label("Notifiche", systemImage: "bell") }
+            performance.tabItem { Label(tr("Prestazioni", "Performance"), systemImage: "bolt") }
+            notifications.tabItem { Label(tr("Notifiche", "Notifications"), systemImage: "bell") }
         }
         .frame(width: 600, height: 430)
         .onAppear { model.reload() }
@@ -52,21 +52,26 @@ struct SettingsView: View {
     private var general: some View {
         page {
             Section {
-                Toggle("Mostra il ragno sul desktop", isOn: model.binding(\.spiderVisible))
-                Toggle("Metti in pausa la simulazione", isOn: model.binding(\.paused))
-                Toggle("Avvia Aracne all'accesso", isOn: model.binding(\.launchAtLogin))
+                Toggle(tr("Mostra il ragno sul desktop", "Show the spider on the desktop"), isOn: model.binding(\.spiderVisible))
+                Toggle(tr("Metti in pausa la simulazione", "Pause the simulation"), isOn: model.binding(\.paused))
+                Toggle(tr("Avvia Aracne all'accesso", "Open Aracne at login"), isOn: model.binding(\.launchAtLogin))
                     .disabled(!LoginItem.isAvailable)
-                    .help(LoginItem.isAvailable ? "" : "Disponibile solo quando Aracne è installata come app.")
-            }
-            Section("Dati") {
-                LabeledContent("Cartella dati") {
-                    Button("Mostra nel Finder") { NSWorkspace.shared.activateFileViewerSelecting([model.controller.env.dataDirectory]) }
+                    .help(LoginItem.isAvailable ? "" : tr("Disponibile solo quando Aracne è installata come app.", "Only available when Aracne is installed as an app."))
+                Picker(tr("Lingua", "Language"), selection: model.binding(\.language)) {
+                    Text(tr("Come il sistema", "Same as the system")).tag(AppLanguage.system)
+                    Text("Italiano").tag(AppLanguage.italian)
+                    Text("English").tag(AppLanguage.english)
                 }
-                Button("Elimina tutti i dati e ricomincia…", role: .destructive) { confirmErase = true }
-                    .confirmationDialog("Eliminare il ragno, la collezione, le foto e la cronologia?", isPresented: _confirmErase.projectedValue) {
-                        Button("Elimina tutto", role: .destructive) { model.controller.eraseAllDataAndRestart(); model.reload() }
+            }
+            Section(tr("Dati", "Data")) {
+                LabeledContent(tr("Cartella dati", "Data folder")) {
+                    Button(tr("Mostra nel Finder", "Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([model.controller.env.dataDirectory]) }
+                }
+                Button(tr("Elimina tutti i dati e ricomincia…", "Delete all data and start over…"), role: .destructive) { confirmErase = true }
+                    .confirmationDialog(tr("Eliminare il ragno, la collezione, le foto e la cronologia?", "Delete the spider, the collection, the photos and the history?"), isPresented: _confirmErase.projectedValue) {
+                        Button(tr("Elimina tutto", "Delete everything"), role: .destructive) { model.controller.eraseAllDataAndRestart(); model.reload() }
                     } message: {
-                        Text("L'operazione non si può annullare. Le impostazioni vengono mantenute.")
+                        Text(tr("L'operazione non si può annullare. Le impostazioni vengono mantenute.", "This cannot be undone. Settings are kept."))
                     }
             }
         }
@@ -75,35 +80,66 @@ struct SettingsView: View {
     private var appearance: some View {
         page {
             Section {
-                Picker("Stile del ragno", selection: model.binding(\.spiderStyle)) {
+                Picker(tr("Stile del ragno", "Spider style"), selection: model.binding(\.spiderStyle)) {
                     ForEach(SpiderStyle.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                Text("Colori, motivo, occhi e zampe si scelgono nel Nido, sezione Personalizza.")
+                Text(tr("Colori, motivo, occhi e zampe si scelgono nella Tana, sezione Personalizza.",
+                        "Colours, pattern, eyes and legs are chosen in the Den, Customize section."))
                     .font(.caption).foregroundStyle(.secondary)
-                LabeledSlider(title: "Dimensione del ragno", value: model.binding(\.spiderScale), range: 0.6...1.8, format: { "×\(String(format: "%.1f", $0))" })
-                LabeledSlider(title: "Visibilità della ragnatela", value: model.binding(\.webOpacity), range: 0...1, format: { "\(Int($0 * 100)) %" })
-                Toggle("Ombra realistica", isOn: model.binding(\.showShadow))
+                LabeledSlider(title: tr("Dimensione del ragno", "Spider size"), value: model.binding(\.spiderScale), range: 0.6...1.8, format: { "×\(String(format: "%.1f", $0))" })
+                LabeledSlider(title: tr("Visibilità della ragnatela", "Web visibility"), value: model.binding(\.webOpacity), range: 0...1, format: { "\(Int($0 * 100)) %" })
+                Toggle(tr("Ombra realistica", "Realistic shadow"), isOn: model.binding(\.showShadow))
             }
-            Section("Posizione") {
-                Picker("Il ragno vive", selection: model.binding(\.layerMode)) {
-                    Text("Sopra le finestre").tag(WindowLayerMode.aboveWindows)
-                    Text("Sul desktop, dietro le finestre").tag(WindowLayerMode.desktop)
+            Section(tr("Posizione", "Position")) {
+                Picker(tr("Il ragno vive", "The spider lives"), selection: model.binding(\.layerMode)) {
+                    Text(tr("Sopra le finestre", "Above windows")).tag(WindowLayerMode.aboveWindows)
+                    Text(tr("Sul desktop, dietro le finestre", "On the desktop, behind windows")).tag(WindowLayerMode.desktop)
                 }
                 .pickerStyle(.radioGroup)
             }
+            Section(tr("Monitor", "Displays")) {
+                Picker(tr("Il ragno, la ragnatela e gli insetti stanno", "The spider, its web and the insects stay on"), selection: displaySelection) {
+                    Text(tr("Su tutti i monitor", "All displays")).tag("all")
+                    Text(tr("Solo sul monitor principale", "The main display only")).tag("main")
+                    ForEach(NSScreen.screens, id: \.displayID) { screen in
+                        Text(tr("Solo su: ", "Only on: ") + screen.localizedName).tag("id:\(screen.displayID)")
+                    }
+                    if model.settings.displayMode == .specific && !NSScreen.screens.contains(where: { $0.displayID == model.settings.displayID }) {
+                        Text(tr("Monitor scelto (ora non collegato)", "Chosen display (not connected now)")).tag("id:\(model.settings.displayID)")
+                    }
+                }
+                Text(tr("Se un monitor viene scollegato, ragno, ragnatela e mute si spostano sul monitor rimasto, nello stesso angolo. Quando lo ricolleghi tornano a usare il monitor scelto.",
+                        "If a display is disconnected, the spider, its web and its molts move to the remaining display, in the same corner. When you reconnect it they go back to the chosen display."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
+    }
+
+    private var displaySelection: Binding<String> {
+        Binding(get: {
+            let s = model.settings
+            switch s.displayMode {
+            case .all: return "all"
+            case .main: return "main"
+            case .specific: return "id:\(s.displayID)"
+            }
+        }, set: { v in
+            if v == "all" { model.settings.displayMode = .all }
+            else if v == "main" { model.settings.displayMode = .main }
+            else if let id = UInt32(v.dropFirst(3)) { model.settings.displayID = id; model.settings.displayMode = .specific }
+        })
     }
 
     private var behavior: some View {
         page {
             Section {
-                LabeledSlider(title: "Velocità di movimento", value: model.binding(\.movementSpeed), range: 0.5...1.6, format: { "×\(String(format: "%.1f", $0))" })
-                Toggle("Costruisce la ragnatela", isOn: model.binding(\.webBuildingEnabled))
+                LabeledSlider(title: tr("Velocità di movimento", "Movement speed"), value: model.binding(\.movementSpeed), range: 0.5...1.6, format: { "×\(String(format: "%.1f", $0))" })
+                Toggle(tr("Costruisce la ragnatela", "Builds webs"), isOn: model.binding(\.webBuildingEnabled))
             }
-            Section("Insetti") {
-                Toggle("Fai comparire insetti", isOn: model.binding(\.insectsEnabled))
-                LabeledSlider(title: "Frequenza di comparsa", value: model.binding(\.insectFrequency), range: 0.25...3, format: { "×\(String(format: "%.2g", $0))" })
+            Section(tr("Insetti", "Insects")) {
+                Toggle(tr("Fai comparire insetti", "Let insects appear"), isOn: model.binding(\.insectsEnabled))
+                LabeledSlider(title: tr("Frequenza di comparsa", "Spawn frequency"), value: model.binding(\.insectFrequency), range: 0.25...3, format: { "×\(String(format: "%.2g", $0))" })
                     .disabled(!model.settings.insectsEnabled)
             }
         }
@@ -112,14 +148,15 @@ struct SettingsView: View {
     private var interaction: some View {
         page {
             Section {
-                Toggle("Reagisce al cursore", isOn: model.binding(\.cursorInteractionEnabled))
-                LabeledSlider(title: "Reattività al cursore", value: model.binding(\.cursorSensitivity), range: 0...1, format: percent)
+                Toggle(tr("Reagisce al cursore", "Reacts to the cursor"), isOn: model.binding(\.cursorInteractionEnabled))
+                LabeledSlider(title: tr("Reattività al cursore", "Cursor sensitivity"), value: model.binding(\.cursorSensitivity), range: 0...1, format: percent)
                     .disabled(!model.settings.cursorInteractionEnabled)
-                LabeledSlider(title: "Intensità delle reazioni", value: model.binding(\.interactionIntensity), range: 0...1, format: percent)
+                LabeledSlider(title: tr("Intensità delle reazioni", "Reaction intensity"), value: model.binding(\.interactionIntensity), range: 0...1, format: percent)
             }
             Section {
-                Toggle("Permetti di trascinarlo e sollevarlo", isOn: model.binding(\.draggingEnabled))
-                Toggle("I fili si rompono trascinando il mouse sulla tela", isOn: model.binding(\.webBreakingEnabled))
+                Toggle(tr("Permetti di trascinarlo e sollevarlo", "Allow picking it up and dragging it"), isOn: model.binding(\.draggingEnabled))
+                Toggle(tr("I fili si rompono trascinando il mouse sulla tela", "Dragging the mouse across the web breaks threads"), isOn: model.binding(\.webBreakingEnabled))
+                Toggle(tr("Prendi gli insetti con il mouse per imboccarlo", "Pick up insects with the mouse to feed it"), isOn: model.binding(\.preyHandlingEnabled))
             }
         }
     }
@@ -127,8 +164,8 @@ struct SettingsView: View {
     private var animation: some View {
         page {
             Section {
-                LabeledSlider(title: "Frequenza delle animazioni spontanee", value: model.binding(\.randomAnimationFrequency), range: 0...1, format: percent)
-                Toggle("Micro-movimenti ricchi (pulizia, palpi, sguardi)", isOn: model.binding(\.smoothAnimations))
+                LabeledSlider(title: tr("Frequenza delle animazioni spontanee", "Spontaneous animation frequency"), value: model.binding(\.randomAnimationFrequency), range: 0...1, format: percent)
+                Toggle(tr("Micro-movimenti ricchi (pulizia, palpi, sguardi)", "Rich micro-movements (grooming, palps, glances)"), isOn: model.binding(\.smoothAnimations))
             }
         }
     }
@@ -136,12 +173,12 @@ struct SettingsView: View {
     private var audio: some View {
         page {
             Section {
-                Toggle("Suoni", isOn: model.binding(\.soundEnabled))
-                LabeledSlider(title: "Volume", value: model.binding(\.soundVolume), range: 0...1, format: percent)
+                Toggle(tr("Suoni", "Sounds"), isOn: model.binding(\.soundEnabled))
+                LabeledSlider(title: tr("Volume", "Volume"), value: model.binding(\.soundVolume), range: 0...1, format: percent)
                     .disabled(!model.settings.soundEnabled)
             }
             Section {
-                Text("Effetti discreti generati in tempo reale: passi, seta, catture, muta. Disattivati, il motore audio resta spento.")
+                Text(tr("Effetti discreti generati in tempo reale: passi, seta, catture, muta. Disattivati, il motore audio resta spento.", "Subtle effects generated in real time: steps, silk, catches, molting. When off, the audio engine stays off."))
                     .font(.callout).foregroundStyle(.secondary)
             }
         }
@@ -150,18 +187,18 @@ struct SettingsView: View {
     private var privacy: some View {
         page {
             Section {
-                Toggle("Modalità privacy", isOn: model.binding(\.privacyMode))
-                Text("Disattiva qualsiasi percezione del desktop. Il ragno vede solo il cursore.")
+                Toggle(tr("Modalità privacy", "Privacy mode"), isOn: model.binding(\.privacyMode))
+                Text(tr("Disattiva qualsiasi percezione del desktop. Il ragno vede solo il cursore.", "Turns off all desktop sensing. The spider only sees the cursor."))
                     .font(.callout).foregroundStyle(.secondary)
             }
-            Section("Percezione") {
-                Toggle("Percepisce la posizione delle finestre", isOn: model.binding(\.windowAwareness))
+            Section(tr("Percezione", "Sensing")) {
+                Toggle(tr("Percepisce la posizione delle finestre", "Senses where windows are"), isOn: model.binding(\.windowAwareness))
                     .disabled(model.settings.privacyMode)
-                Toggle("Percepisce quando sei inattivo", isOn: model.binding(\.idleDetection))
+                Toggle(tr("Percepisce quando sei inattivo", "Senses when you are idle"), isOn: model.binding(\.idleDetection))
                     .disabled(model.settings.privacyMode)
             }
             Section {
-                Text("Aracne legge solo la geometria delle finestre (posizione e dimensione), mai titoli né contenuti, e non cattura mai lo schermo. Non registra i tasti. Tutti i dati restano su questo Mac: nessun account, nessun server, nessuna telemetria.")
+                Text(tr("Aracne legge solo la geometria delle finestre (posizione e dimensione), mai titoli né contenuti, e non cattura mai lo schermo. Non registra i tasti. Tutti i dati restano su questo Mac: nessun account, nessun server, nessuna telemetria.", "Aracne only reads window geometry (position and size), never titles or contents, and never captures the screen. It does not record keystrokes. All data stays on this Mac: no account, no server, no telemetry."))
                     .font(.callout).foregroundStyle(.secondary)
             }
         }
@@ -170,18 +207,18 @@ struct SettingsView: View {
     private var performance: some View {
         page {
             Section {
-                Picker("Consumo energetico", selection: model.binding(\.energyMode)) {
-                    Text("Risparmio (max 30 fps)").tag(EnergyMode.saver)
-                    Text("Bilanciato (max 60 fps)").tag(EnergyMode.balanced)
-                    Text("Qualità (fino a 120 fps)").tag(EnergyMode.quality)
+                Picker(tr("Consumo energetico", "Energy use"), selection: model.binding(\.energyMode)) {
+                    Text(tr("Risparmio (max 30 fps)", "Saver (up to 30 fps)")).tag(EnergyMode.saver)
+                    Text(tr("Bilanciato (max 60 fps)", "Balanced (up to 60 fps)")).tag(EnergyMode.balanced)
+                    Text(tr("Qualità (fino a 120 fps)", "Quality (up to 120 fps)")).tag(EnergyMode.quality)
                 }
                 .pickerStyle(.radioGroup)
-                Text("Il frame rate scende da solo quando il ragno riposa, e il rendering si ferma quando non è visibile.")
+                Text(tr("Il frame rate scende da solo quando il ragno riposa, e il rendering si ferma quando non è visibile.", "The frame rate drops by itself while the spider rests, and rendering stops when it is not visible."))
                     .font(.callout).foregroundStyle(.secondary)
             }
-            Section("Schermo intero") {
-                Toggle("Nascondi il ragno quando un'app è a schermo intero", isOn: model.binding(\.autoHideInFullscreen))
-                Text("Vale per app, presentazioni, video e giochi a schermo intero. Ricompare quando torna il desktop.")
+            Section(tr("Schermo intero", "Full screen")) {
+                Toggle(tr("Nascondi il ragno quando un'app è a schermo intero", "Hide the spider when an app is full screen"), isOn: model.binding(\.autoHideInFullscreen))
+                Text(tr("Vale per app, presentazioni, video e giochi a schermo intero. Ricompare quando torna il desktop.", "Applies to full-screen apps, presentations, videos and games. It comes back with the desktop."))
                     .font(.callout).foregroundStyle(.secondary)
             }
         }
@@ -190,10 +227,10 @@ struct SettingsView: View {
     private var notifications: some View {
         page {
             Section {
-                Toggle("Notifiche", isOn: model.binding(\.notificationsEnabled))
-                Toggle("Nuovo livello", isOn: model.binding(\.notifyLevelUp)).disabled(!model.settings.notificationsEnabled)
-                Toggle("Muta completata", isOn: model.binding(\.notifyMolt)).disabled(!model.settings.notificationsEnabled)
-                Toggle("Nuova specie catturata", isOn: model.binding(\.notifyNewSpecies)).disabled(!model.settings.notificationsEnabled)
+                Toggle(tr("Notifiche", "Notifications"), isOn: model.binding(\.notificationsEnabled))
+                Toggle(tr("Nuovo livello", "New level"), isOn: model.binding(\.notifyLevelUp)).disabled(!model.settings.notificationsEnabled)
+                Toggle(tr("Muta completata", "Molt completed"), isOn: model.binding(\.notifyMolt)).disabled(!model.settings.notificationsEnabled)
+                Toggle(tr("Nuova specie catturata", "New species caught"), isOn: model.binding(\.notifyNewSpecies)).disabled(!model.settings.notificationsEnabled)
             }
         }
     }

@@ -17,9 +17,19 @@ enum ScreenGeometry {
         Rect(x: Double(r.minX), y: Double(r.minY), width: Double(r.width), height: Double(r.height))
     }
 
-    /// Walkable terrain: the visible frame of every display (excludes menu bar and Dock).
-    static func currentTerrain() -> Terrain {
-        Terrain(regions: NSScreen.screens.map { rect($0.visibleFrame) })
+    /// Walkable terrain: the visible frame (no menu bar or Dock) of the displays the settings allow.
+    static func currentTerrain(_ s: AppSettings) -> Terrain {
+        Terrain(regions: allowedScreens(s).map { rect($0.visibleFrame) })
+    }
+
+    static func allowedScreens(_ s: AppSettings) -> [NSScreen] {
+        let all = NSScreen.screens
+        guard let main = all.first else { return [] }
+        switch s.displayMode {
+        case .all: return all
+        case .main: return [main]
+        case .specific: return [all.first { $0.displayID == s.displayID } ?? main]
+        }
     }
 
     static func screen(containing p: Vec2) -> NSScreen? {

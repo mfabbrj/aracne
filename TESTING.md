@@ -22,9 +22,12 @@ Framework: Swift Testing. Lo script aggiunge i percorsi del plugin di macro nece
 | Rendering | Ritratto opaco con angoli trasparenti; hit test aderente alla sagoma (gli spazi tra le zampe non catturano); tempo per frame; foto; tutti gli insetti e le sagome; esuvia distinta dal ragno vivo |
 | Desktop integration (AppKit) | Finestra overlay trasparente, senza bordi, non attivante, click-through, Spaces, livelli; riconfigurazione; una finestra per display; click-through dinamico sopra e fuori dal ragno; conversione delle coordinate Quartz/AppKit; icona template |
 
+| Play, prey handling and moods | Imboccare a mano fa mangiare il ragno; rilascio lontano = l'insetto vola via; opzione disattivabile; gioco dell'esca e pioggia di insetti (avvio, punteggio, fine, pulizia, record); rabbia quando si rompe la tela e poi sbollisce; cuori o fastidio con le coccole; scollegare un monitor sposta ragnatela, ragno e mute nello stesso angolo; cambio lingua |
+| Web anchoring | Ogni filo di ancoraggio arriva al bordo dello schermo per i siti scelti; ragnatela d'angolo ancorata a due bordi; ripiego su ancoraggi liberi lontano dai bordi |
+| Insect sheet | Tavola di tutte le 13 specie (in volo, posate, sagome) e delle fasi del pasto; tutte le emozioni, lisce e in pixel, ed espressione arrabbiata |
 | Stylised spider | Tavola pixel con tutte le palette × espressioni; tavola delle opzioni di personalizzazione; output pixel allineato alla griglia anche in posizioni frazionarie; hit test negli stili pixel e morbido; stile, aspetto ed espressione propagati dal mondo alla posa; lunghezza delle zampe applicata al rig; decodifica tollerante e limitata di `SpiderLook`; immagini del README |
 
-**Risultato attuale: 68 test in 13 suite, tutti superati.**
+**Risultato attuale: 84 test in 16 suite, tutti superati.**
 
 ## Verifiche manuali eseguite sull'app
 

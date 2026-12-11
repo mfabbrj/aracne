@@ -14,6 +14,7 @@ public struct BrainInput: Sendable {
     public var cursorEnabled = true
     public var cursorDistance = Double.infinity
     public var cursorSpeed = 0.0
+    public var playBoost = 0.0               // > 0 while a game is running
     public var cursorPreyLikeness = 0.0      // 0...1, slow erratic motion looks like prey
     public var cursorRecentlyMoved = false
 
@@ -72,8 +73,8 @@ public enum BehaviorSelector {
         case .hunting:
             guard i.insectsVisible > 0 else { return nil }
             let near = i.insectStuckInWeb ? 1.0 : 1 - min(i.nearestInsectDistance / 600, 1)
-            guard i.insectStuckInWeb || i.nearestInsectDistance < 600 else { return nil }
-            return 0.3 + i.hunger * 0.55 + p.huntingDrive * 0.25 + near * 0.2 + (i.insectStuckInWeb ? 0.35 : 0) - tired * 0.15
+            guard i.insectStuckInWeb || i.nearestInsectDistance < (i.playBoost > 0 ? 2000 : 600) else { return nil }
+            return i.playBoost + 0.3 + i.hunger * 0.55 + p.huntingDrive * 0.25 + near * 0.2 + (i.insectStuckInWeb ? 0.35 : 0) - tired * 0.15
 
         case .resting:
             return tired * 0.75 + (1 - p.activity) * 0.12 + (i.hasWeb && i.webComplete ? 0.04 : 0)

@@ -5,9 +5,9 @@ import SpiderRender
 extension SpiderStyle {
     var title: String {
         switch self {
-        case .pixel: return "Pixel"
-        case .cute: return "Morbido"
-        case .realistic: return "Realistico"
+        case .pixel: return tr("Pixel", "Pixel")
+        case .cute: return tr("Morbido", "Smooth")
+        case .realistic: return tr("Realistico", "Realistic")
         }
     }
 }
@@ -15,11 +15,11 @@ extension SpiderStyle {
 extension SpiderPattern {
     var title: String {
         switch self {
-        case .none: return "Nessuno"
-        case .spots: return "Puntini"
-        case .stripes: return "Strisce"
-        case .chevrons: return "Frecce"
-        case .heart: return "Cuore"
+        case .none: return tr("Nessuno", "None")
+        case .spots: return tr("Puntini", "Spots")
+        case .stripes: return tr("Strisce", "Stripes")
+        case .chevrons: return tr("Frecce", "Chevrons")
+        case .heart: return tr("Cuore", "Heart")
         }
     }
 }
@@ -27,9 +27,9 @@ extension SpiderPattern {
 extension EyeSize {
     var title: String {
         switch self {
-        case .small: return "Piccoli"
-        case .medium: return "Medi"
-        case .large: return "Grandi"
+        case .small: return tr("Piccoli", "Small")
+        case .medium: return tr("Medi", "Medium")
+        case .large: return tr("Grandi", "Large")
         }
     }
 }
@@ -41,24 +41,24 @@ struct CustomizeView: View {
     private var stylised: Bool { model.settings.spiderStyle != .realistic }
 
     var body: some View {
-        SectionPage(title: "Personalizza", subtitle: "Scegli l'aspetto del ragno: le modifiche si vedono subito sul desktop.") {
+        SectionPage(title: tr("Personalizza", "Customize"), subtitle: tr("Scegli l'aspetto del ragno: le modifiche si vedono subito sul desktop.", "Choose how your spider looks: changes show up on the desktop right away.")) {
             HStack(alignment: .top, spacing: 24) {
                 preview
                 VStack(alignment: .leading, spacing: 16) {
                     Card {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("Stile").font(.headline)
-                            Picker("Stile", selection: model.binding(\.spiderStyle)) {
+                            Text(tr("Stile", "Style")).font(.headline)
+                            Picker(tr("Stile", "Style"), selection: model.binding(\.spiderStyle)) {
                                 ForEach(SpiderStyle.allCases, id: \.self) { Text($0.title).tag($0) }
                             }
                             .pickerStyle(.segmented)
                             .labelsHidden()
                             if model.settings.spiderStyle == .pixel {
-                                LabeledSlider(title: "Grandezza dei pixel", value: model.binding(\.look.pixelSize), range: 1...4,
+                                LabeledSlider(title: tr("Grandezza dei pixel", "Pixel size"), value: model.binding(\.look.pixelSize), range: 0.5...3,
                                               format: { "\(String(format: "%.1f", $0)) pt" })
                             }
                             if !stylised {
-                                Text("Lo stile realistico ha colori e disegni naturali che cambiano con le mute.")
+                                Text(tr("Lo stile realistico ha colori e disegni naturali che cambiano con le mute.", "The realistic style has natural colours and markings that change with each molt."))
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                         }
@@ -67,7 +67,7 @@ struct CustomizeView: View {
                     Card { shape }.disabled(!stylised).opacity(stylised ? 1 : 0.5)
                     HStack {
                         Spacer()
-                        Button("Ripristina aspetto predefinito") { model.settings.look = SpiderLook() }
+                        Button(tr("Ripristina aspetto predefinito", "Restore default look")) { model.settings.look = SpiderLook() }
                     }
                 }
                 .frame(maxWidth: 420)
@@ -93,29 +93,29 @@ struct CustomizeView: View {
 
     private var colors: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Colori").font(.headline)
+            Text(tr("Colori", "Colours")).font(.headline)
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(64), spacing: 8), count: 5), alignment: .leading, spacing: 8) {
                 swatch(index: -1)
                 ForEach(0..<SpiderPalettes.count, id: \.self) { swatch(index: $0) }
             }
-            Picker("Motivo", selection: model.binding(\.look.pattern)) {
+            Picker(tr("Motivo", "Pattern"), selection: model.binding(\.look.pattern)) {
                 ForEach(SpiderPattern.allCases, id: \.self) { Text($0.title).tag($0) }
             }
-            Toggle("Contorno scuro", isOn: model.binding(\.look.outline))
-            Toggle("Guance colorate", isOn: model.binding(\.look.blush))
+            Toggle(tr("Contorno scuro", "Dark outline"), isOn: model.binding(\.look.outline))
+            Toggle(tr("Guance colorate", "Rosy cheeks"), isOn: model.binding(\.look.blush))
         }
     }
 
     private var shape: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Forma").font(.headline)
-            Picker("Occhi", selection: model.binding(\.look.eyeSize)) {
+            Text(tr("Forma", "Shape")).font(.headline)
+            Picker(tr("Occhi", "Eyes"), selection: model.binding(\.look.eyeSize)) {
                 ForEach(EyeSize.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
-            LabeledSlider(title: "Lunghezza delle zampe", value: model.binding(\.look.legLength), range: 0.75...1.1,
+            LabeledSlider(title: tr("Lunghezza delle zampe", "Leg length"), value: model.binding(\.look.legLength), range: 0.75...1.1,
                           format: { "\(Int(($0 * 100).rounded())) %" })
-            LabeledSlider(title: "Corporatura", value: model.binding(\.look.chubbiness), range: 0.9...1.2,
+            LabeledSlider(title: tr("Corporatura", "Build"), value: model.binding(\.look.chubbiness), range: 0.9...1.2,
                           format: { "\(Int(($0 * 100).rounded())) %" })
         }
     }
@@ -136,12 +136,12 @@ struct CustomizeView: View {
                 }
                 .frame(width: 32, height: 32)
                 .overlay(Circle().stroke(selected ? Color.accentColor : color(c.outline), lineWidth: selected ? 3 : 1.5))
-                Text(auto ? "Automatico" : SpiderPalettes.name(index)).font(.caption2).lineLimit(1)
+                Text(auto ? tr("Automatico", "Automatic") : SpiderPalettes.name(index)).font(.caption2).lineLimit(1)
             }
             .frame(width: 64)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(auto ? "Colori automatici" : "Colori \(SpiderPalettes.name(index))")
+        .accessibilityLabel(auto ? tr("Colori automatici", "Automatic colours") : tr("Colori ", "Colours ") + SpiderPalettes.name(index))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 

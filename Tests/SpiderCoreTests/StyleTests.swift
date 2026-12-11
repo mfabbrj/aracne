@@ -123,12 +123,20 @@ struct StyleTests {
         #expect(look.eyeSize == .large)
         #expect(look.legLength == 1.1)
         #expect(look.chubbiness == 0.9)
-        #expect(look.pixelSize == 4)
+        #expect(look.pixelSize == SpiderLook().pixelSize)   // pre-v2 save: new smaller default
+        let v2 = try JSONDecoder().decode(SpiderLook.self, from: Data(#"{"v":2,"pixelSize":12}"#.utf8))
+        #expect(v2.pixelSize == 3)
         #expect(look.blush)
         // Older saves without these keys get the defaults.
         let s = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
         #expect(s.spiderStyle == .pixel)
         #expect(s.look == SpiderLook())
+        #expect(s.launchAtLogin && !s.loginItemOffered)
+        // Saves from before the login-item default turn it on once; a later choice is kept.
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"launchAtLogin":false}"#.utf8))
+        #expect(old.launchAtLogin)
+        let chosen = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"launchAtLogin":false,"loginItemOffered":true}"#.utf8))
+        #expect(!chosen.launchAtLogin)
     }
 
     @Test func closeUpPortraits() throws {
@@ -162,6 +170,35 @@ extension StyleTests {
         try strip("styles.png", [SpiderStyle.pixel, .cute, .realistic].map {
             SceneRenderer.standingPose(seed: 0, moltCount: 3, scale: 2.0, style: $0)
         })
+        // All catchable species in one row.
+        let species = InsectSpecies.allCases
+        let ic = 76
+        let ictx = try #require(SceneRenderer.makeContext(width: ic * species.count, height: ic))
+        ictx.setFillColor(CGColor(srgbRed: 0.97, green: 0.93, blue: 0.85, alpha: 1))
+        ictx.fill(CGRect(x: 0, y: 0, width: ic * species.count, height: ic))
+        for (i, sp) in species.enumerated() {
+            InsectRenderer.draw(species: sp, at: Vec2(Double(i * ic + ic / 2), Double(ic / 2)), heading: .pi / 2, wingPhase: 0.8,
+                                glow: sp == .firefly ? 0.6 : 0, struggle: 0, phase: .landed(remaining: 1),
+                                in: ictx, silhouette: false, scale: 52 / (sp.size * 2.2))
+        }
+        RenderTests.writePNG(try #require(ictx.makeImage()), "insects-strip.png")
+        // Emotions above a spider.
+        let kinds: [EmoteKind] = [.love, .angry, .scared, .alert, .curious, .yum, .sleepy]
+        let ec = 130
+        let ectx = try #require(SceneRenderer.makeContext(width: ec * kinds.count, height: 160))
+        ectx.setFillColor(CGColor(srgbRed: 0.97, green: 0.93, blue: 0.85, alpha: 1))
+        ectx.fill(CGRect(x: 0, y: 0, width: ec * kinds.count, height: 160))
+        for (i, k) in kinds.enumerated() {
+            var pose = SceneRenderer.standingPose(seed: 0, moltCount: 2, scale: 1.2, style: .pixel)
+            pose.expression = k == .angry ? .angry : (k == .scared ? .scared : (k == .love || k == .yum ? .happy : (k == .sleepy ? .sleepy : .neutral)))
+            let c = Vec2(Double(i * ec + ec / 2), 62)
+            ectx.saveGState()
+            ectx.translateBy(x: c.x - pose.position.x, y: c.y - pose.position.y)
+            SpiderRenderer.draw(pose, in: ectx, shadow: true)
+            ectx.restoreGState()
+            EmoteRenderer.draw(Emote(kind: k, age: 0.7, duration: 2), at: c + Vec2(0, 38 * 1.2 + 22), size: 17, pixel: 1, in: ectx)
+        }
+        RenderTests.writePNG(try #require(ectx.makeImage()), "emotions.png")
         let variants: [(Int, SpiderPattern, EyeSize, Bool)] = [(1, .spots, .small, false), (3, .stripes, .medium, false),
                                                                 (4, .heart, .large, true), (5, .chevrons, .medium, false),
                                                                 (8, .none, .small, false)]
@@ -170,5 +207,33 @@ extension StyleTests {
             look.paletteIndex = v.0; look.pattern = v.1; look.eyeSize = v.2; look.blush = v.3
             return SceneRenderer.standingPose(seed: 0, moltCount: 2, scale: 2.0, style: .pixel, look: look)
         })
+    }
+}
+
+import AppKit
+@testable import AracneKit
+
+extension StyleTests {
+    @Test func menuBarGlyph() throws {
+        let k = 8
+        let ctx = try #require(SceneRenderer.makeContext(width: 18 * k * 2, height: 18 * k))
+        ctx.setFillColor(CGColor(gray: 0.92, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: 18 * k, height: 18 * k))
+        ctx.setFillColor(CGColor(gray: 0.15, alpha: 1)); ctx.fill(CGRect(x: 18 * k, y: 0, width: 18 * k, height: 18 * k))
+        ctx.scaleBy(x: CGFloat(k), y: CGFloat(k))
+        StatusBarController.drawGlyph(ctx)
+        // Dark menu bar: the template is tinted white by the system.
+        ctx.translateBy(x: 18, y: 0)
+        ctx.setBlendMode(.normal)
+        ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+        StatusBarController.drawGlyph(ctx)
+        ctx.setBlendMode(.sourceIn)
+        ctx.setFillColor(CGColor(gray: 1, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: 18, height: 18))
+        ctx.endTransparencyLayer()
+        RenderTests.writePNG(try #require(ctx.makeImage()), "menubar.png")
+        let small = try #require(SceneRenderer.makeContext(width: 36, height: 36))
+        small.scaleBy(x: 2, y: 2)
+        StatusBarController.drawGlyph(small)
+        RenderTests.writePNG(try #require(small.makeImage()), "menubar-2x.png")
     }
 }

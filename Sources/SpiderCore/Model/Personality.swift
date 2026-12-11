@@ -115,14 +115,14 @@ public struct Personality: Equatable, Sendable, Codable {
     /// Human-readable dominant traits (only clearly expressed ones).
     public var dominantTraits: [String] {
         var t: [(String, Double)] = []
-        if shyness > 0.62 { t.append(("Timido", shyness)) }
-        if curiosity > 0.62 { t.append(("Curioso", curiosity)) }
-        if aggression > 0.62 { t.append(("Aggressivo a caccia", aggression)) }
-        if activity < 0.38 { t.append(("Pigro", 1 - activity)) }
-        if activity > 0.65 { t.append(("Esploratore", activity)) }
-        if nocturnality > 0.62 { t.append(("Notturno", nocturnality)) }
-        if cursorInterest > 0.65 { t.append(("Attratto dal cursore", cursorInterest)) }
-        if huntingDrive > 0.65 { t.append(("Cacciatore nato", huntingDrive)) }
+        if shyness > 0.62 { t.append((tr("Timido", "Shy"), shyness)) }
+        if curiosity > 0.62 { t.append((tr("Curioso", "Curious"), curiosity)) }
+        if aggression > 0.62 { t.append((tr("Aggressivo a caccia", "Fierce hunter"), aggression)) }
+        if activity < 0.38 { t.append((tr("Pigro", "Lazy"), 1 - activity)) }
+        if activity > 0.65 { t.append((tr("Esploratore", "Explorer"), activity)) }
+        if nocturnality > 0.62 { t.append((tr("Notturno", "Nocturnal"), nocturnality)) }
+        if cursorInterest > 0.65 { t.append((tr("Attratto dal cursore", "Drawn to the cursor"), cursorInterest)) }
+        if huntingDrive > 0.65 { t.append((tr("Cacciatore nato", "Born hunter"), huntingDrive)) }
         return t.sorted { $0.1 > $1.1 }.map(\.0)
     }
 }

@@ -101,6 +101,13 @@ Ogni zampa ha un'anatomia nel sistema del corpo (anca, posizione di riposo del p
 
 `SpiderPose.style` sceglie il renderer: `PixelSpiderRenderer` (predefinito), `CuteSpiderRenderer` ("Morbido") oppure il renderer realistico. Il renderer pixel riusa il disegno stilizzato: lo rasterizza senza antialiasing in una bitmap a bassa risoluzione la cui griglia è ancorata alle coordinate del desktop (multipli di `look.pixelSize`), aggiunge un contorno di un pixel attorno alla sagoma e la disegna con `interpolationQuality = .none`. `SpiderPose.look` (`SpiderLook` nelle impostazioni) porta palette, motivo, occhi, corporatura, contorno, guance e grandezza dei pixel; `look.legLength` diventa `LegRig.legScale`. Lo stile arriva dalle impostazioni attraverso `World.pose`, quindi overlay, foto, ritratti, esuvie e icona restano coerenti. Lo stile carino usa anche `expression`, `lookAngle`/`lookAmount` (sguardo verso la preda o il cursore), `blink` e `bounce` (squash & stretch), calcolati nel `World`. Le zampe più corte non sono un trucco grafico: `LegRig.legScale` accorcia ossa e posizioni di riposo, così IK e andatura restano corrette.
 
+## Emozioni, giochi e prede
+
+- `World+Mood`: ogni `WorldEvent` passa da `react(to:)`, che sceglie un `Emote` (durata e priorità: rabbia e paura non vengono coperte da emozioni più lievi) e aggiorna `anger`, che decade in circa 45 s. `mood` riassume pulsioni e stato per menu e Tana. Le coccole valgono solo se `pettingLiking` (timidezza, paura, rabbia, familiarità) è sufficiente. `EmoteRenderer` disegna i simboli in un layer separato sopra il ragno, in pixel quando lo stile è Pixel.
+- `World+Play`: `GameSession` per *Esca* (un `Insect` in fase `.lure` che segue il cursore con ritardo; il ragno lo caccia con il normale ciclo caccia/attacco, `lurePounce` conta le prese) e *Pioggia di insetti* (spawn vicino al ragno per 45 s, punteggio in `consume`). `playBoost` nel selettore rende la caccia prioritaria durante il gioco. Le prede si prendono con `beginCarry`/`carry`/`releaseCarried`: vicino al ragno si entra in `attacking` alla fase di presa, sulla tela l'insetto resta `stuck`.
+- Monitor: `ScreenGeometry.currentTerrain(settings)` filtra i display. `World.setTerrain` non elimina nulla: `transfer` sposta ogni oggetto sul primo display rimasto mantenendo la distanza dall'angolo più vicino; la ragnatela viene ricostruita dal blueprint traslato, con lo stesso avanzamento.
+- Lingua: `tr(it, en)` sceglie la stringa secondo `L10n`, impostato da `AppSettings.language` (Sistema/Italiano/English).
+
 ## Motore comportamentale
 
 Macchina a stati con selezione per utilità:
@@ -142,6 +149,9 @@ stateDiagram-v2
 - **Personalità**: `Personality.derive(from: BehaviorStats)` è un rapporto bayesiano tra prove a favore e contro, con un prior neutro, quindi pochi eventi non bastano a portare un tratto all'estremo. Le prove sono vere: fughe dal cursore, avvicinamenti, prede ignorate, tempo attivo di notte e di giorno, coccole, finestre indagate.
 
 ## Ragnatela
+
+`webSite()` sceglie il centro in un angolo o lungo un bordo di un display e scarta i siti con meno di tre ancoraggi possibili. `SpiderWeb.edgeAnchors` lancia 72 raggi dal centro e tiene i punti in cui il bordo del display è raggiungibile, ben distanziati: ogni filo di ancoraggio finisce sul bordo dello schermo. Lontano dai bordi resta il vecchio ripiego con ancoraggi liberi.
+
 
 `SpiderWeb` genera un piano a partire da un seme: 11–15 raggi, 11–16 giri di spirale e 5 ancoraggi. La sequenza di costruzione (`BuildStep`) è quella reale: ancoraggi, cornice, raggi, collegamento al mozzo, spirale di cattura dall'esterno verso l'interno, filo di sicurezza. Il ragno percorre ogni passo nodo per nodo e il filo appare dietro le filiere. La fisica usa Verlet con vincoli solo di trazione (la seta non spinge), una lieve memoria della forma per i nodi ben collegati e la gravità per i frammenti. La simulazione va **in sospensione** quando la tela è ferma, così non costa CPU. Il seme più il progresso più i fili rotti (`WebBlueprint`) bastano a ricostruirla dopo il riavvio.
 

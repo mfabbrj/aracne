@@ -70,12 +70,12 @@ public enum PhotoReason: String, Codable, Sendable, CaseIterable {
 
     public var localizedName: String {
         switch self {
-        case .manual: return "Scatto manuale"
-        case .newSpecies: return "Nuova specie catturata"
-        case .molt: return "Muta"
-        case .levelUp: return "Nuovo livello"
-        case .rareBehavior: return "Comportamento raro"
-        case .newWeb: return "Nuova ragnatela"
+        case .manual: return tr("Scatto manuale", "Manual shot")
+        case .newSpecies: return tr("Nuova specie catturata", "New species caught")
+        case .molt: return tr("Muta", "Molting")
+        case .levelUp: return tr("Nuovo livello", "New level")
+        case .rareBehavior: return tr("Comportamento raro", "Rare behaviour")
+        case .newWeb: return tr("Nuova ragnatela", "New web")
         }
     }
 }
@@ -126,6 +126,12 @@ public struct SaveData: Codable, Equatable, Sendable {
     public var lastSessionEnd: Date?
     public var web: WebBlueprint?
     public var lastPosition: Vec2?
+    /// Optional so saves from before games existed still decode.
+    public var gameStats: GameStats?
+    public var games: GameStats {
+        get { gameStats ?? GameStats() }
+        set { gameStats = newValue }
+    }
 
     public init(spider: SpiderRecord = SpiderRecord(), settings: AppSettings = AppSettings()) {
         schemaVersion = SaveData.currentSchemaVersion
@@ -135,7 +141,7 @@ public struct SaveData: Codable, Equatable, Sendable {
         molts = []
         photos = []
         calendar = [:]
-        history = [HistoryEvent(date: spider.birthDate, kind: .born, detail: "Un nuovo ragno è arrivato sul desktop.")]
+        history = [HistoryEvent(date: spider.birthDate, kind: .born, detail: tr("Un nuovo ragno è arrivato sul desktop.", "A new spider has arrived on the desktop."))]
         self.settings = settings
         lastSavedAt = Date()
         lastSessionEnd = nil

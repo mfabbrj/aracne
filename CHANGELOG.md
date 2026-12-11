@@ -1,5 +1,45 @@
 # Changelog
 
+## [1.3.0] — 2026-12-11
+
+### Added
+- Visible emotions above the spider (hearts, anger mark, sweat drop, "!", "?", Zzz, sparkles) and an angry face. Anger builds up when its web is wrecked and cools down; petting is only welcome when it is calm.
+- Mood ("How it feels") in the Den dashboard and in the menu bar, with needs meters.
+- Level progress card: points in the level and how many are missing to the next one.
+- Prey handling: pick up insects with the mouse; drop them next to the spider to feed it, on the web to leave them there.
+- Games: *Lure* (a toy fly on a string follows the cursor) and *Insect rain* (45 seconds); results and records in the Den.
+- Seven new insects: crane fly, ladybird, lacewing, mayfly, cabbage white, wasp, dragonfly (13 in total).
+- Display settings: all displays, main display only, or a chosen display.
+- English language (System / Italiano / English in Settings → General).
+- New, more recognisable menu bar icon.
+
+### Changed
+- Webs are built in a corner or along an edge of a display, with every anchor line attached to the screen border.
+- Unplugging a display moves the spider, its web, its molts and the insects to the remaining display (same corner) instead of deleting them.
+- Eating shows the real prey held in the fangs, shrinking while the spider chews, wrapped in a few silk threads (no more white blob).
+- Smaller default pixels (1 pt, range 0.5–3); existing saves switch to the new default once.
+- Opens at login by default (registered once for the copy in Applications; can be turned off).
+- "Nest" is now called **Den** (Italian: **Tana**), and the menu says what it contains.
+
+### Aggiunto
+- Emozioni visibili sopra il ragno (cuori, segno di rabbia, goccia di sudore, "!", "?", Zzz, scintille) ed espressione arrabbiata. La rabbia sale quando gli rovini la tela e poi sbollisce; le coccole piacciono solo quando è tranquillo.
+- Umore ("Come sta") nella dashboard della Tana e nella barra dei menu, con gli indicatori dei bisogni.
+- Scheda della progressione: punti del livello e quanti ne mancano al successivo.
+- Prede con il mouse: prendi un insetto e lascialo vicino al ragno per imboccarlo, oppure sulla tela.
+- Giochi: *Esca* (una mosca finta su un filo segue il cursore) e *Pioggia di insetti* (45 secondi); risultati e record nella Tana.
+- Sette nuovi insetti: tipula, coccinella, crisopa, efemera, cavolaia, vespa, libellula (13 in tutto).
+- Impostazioni dei monitor: tutti, solo il principale o uno a scelta.
+- Lingua inglese (Come il sistema / Italiano / English in Impostazioni → Generale).
+- Nuova icona nella barra dei menu, più riconoscibile.
+
+### Modificato
+- Le ragnatele nascono in un angolo o lungo un bordo del monitor, con ogni filo di ancoraggio attaccato al bordo dello schermo.
+- Scollegando un monitor, ragno, ragnatela, mute e insetti si spostano su quello rimasto (stesso angolo) invece di essere eliminati.
+- Il pasto mostra la preda vera tra i cheliceri, che si rimpicciolisce mentre il ragno mastica, avvolta da pochi fili di seta (niente più ellisse bianca).
+- Pixel predefiniti più piccoli (1 pt, da 0,5 a 3); i salvataggi esistenti passano una volta al nuovo valore.
+- Si apre all'accesso per impostazione predefinita (registrato una volta per la copia in Applicazioni; si può disattivare).
+- "Nest" ora si chiama **Tana**, e la voce di menu dice cosa contiene.
+
 ## [1.2.1] — 2026-12-11
 
 ### Added

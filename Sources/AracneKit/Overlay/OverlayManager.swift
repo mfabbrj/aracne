@@ -14,6 +14,7 @@ final class OverlayManager: OverlayInteractionDelegate {
 
     // Interaction state.
     private var mouseDownPoint: Vec2?
+    private var carrying = false
     private var dragging = false
     private var dragSamples: [(Vec2, TimeInterval)] = []
     private var lastHover: (Vec2, TimeInterval)?
@@ -121,7 +122,8 @@ final class OverlayManager: OverlayInteractionDelegate {
     /// is over the spider's drawn silhouette (or a drag is in progress).
     func updateClickThrough(cursor: Vec2) {
         let pose = world.pose
-        let overSpider = dragging || mouseDownPoint != nil || SpiderRenderer.hitTest(pose, point: cursor, tolerance: 4)
+        let overSpider = dragging || carrying || mouseDownPoint != nil || SpiderRenderer.hitTest(pose, point: cursor, tolerance: 4)
+            || world.insectAt(cursor) != nil
         for w in windows.values {
             let capture = overSpider && w.frame.contains(cursor.cg)
             if w.ignoresMouseEvents == capture { w.ignoresMouseEvents = !capture }
@@ -146,7 +148,7 @@ final class OverlayManager: OverlayInteractionDelegate {
 
     private func handleGlobalDrag(_ e: NSEvent) {
         if e.type == .leftMouseUp { lastCutPoint = nil; return }
-        guard !dragging else { return }
+        guard !dragging && !carrying else { return }
         let m = NSEvent.mouseLocation
         let p = Vec2(Double(m.x), Double(m.y))
         if let last = lastCutPoint, world.cutWeb(from: last, to: p) > 0 { onInteraction?() }
@@ -159,6 +161,12 @@ final class OverlayManager: OverlayInteractionDelegate {
         mouseDownPoint = p
         dragging = false
         dragSamples = [(p, ProcessInfo.processInfo.systemUptime)]
+        // Prey takes precedence when the click is on an insect rather than on the spider.
+        if !world.bodyContains(p, tolerance: 2), let id = world.insectAt(p), world.beginCarry(insect: id, at: p) {
+            carrying = true
+            NSCursor.closedHand.push()
+            onInteraction?()
+        }
     }
 
     func overlayMouseDragged(to p: Vec2) {
@@ -166,6 +174,7 @@ final class OverlayManager: OverlayInteractionDelegate {
         let now = ProcessInfo.processInfo.systemUptime
         dragSamples.append((p, now))
         dragSamples.removeAll { now - $0.1 > 0.12 }
+        if carrying { world.carry(to: p); return }
         if !dragging && p.distance(to: down) > 4 {
             dragging = world.beginDrag(at: p)
             if dragging { NSCursor.closedHand.push(); onInteraction?() }
@@ -176,6 +185,11 @@ final class OverlayManager: OverlayInteractionDelegate {
     func overlayMouseUp(at p: Vec2) {
         defer { endInteraction() }
         guard mouseDownPoint != nil else { return }
+        if carrying {
+            world.releaseCarried(at: p, velocity: dragVelocity())
+            onInteraction?()
+            return
+        }
         if dragging {
             var v = Vec2.zero
             if let first = dragSamples.first, let last = dragSamples.last, last.1 - first.1 > 0.01 {
@@ -205,9 +219,15 @@ final class OverlayManager: OverlayInteractionDelegate {
         NSMenu.popUpContextMenu(menu, with: event, for: view)
     }
 
+    private func dragVelocity() -> Vec2 {
+        guard let first = dragSamples.first, let last = dragSamples.last, last.1 - first.1 > 0.01 else { return .zero }
+        return (last.0 - first.0) / (last.1 - first.1)
+    }
+
     private func endInteraction() {
-        if dragging { NSCursor.pop() }
+        if dragging || carrying { NSCursor.pop() }
         dragging = false
+        carrying = false
         mouseDownPoint = nil
         dragSamples.removeAll()
     }
