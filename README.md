@@ -6,6 +6,7 @@ App nativa per macOS (Swift, AppKit, SwiftUI, Core Animation, Core Graphics). Ne
 
 ## Funzionalità
 
+- **Due stili**: *Carino (arcade)*, predefinito, con corpo tondo, occhi grandi ed espressivi che seguono il cursore, battito di ciglia ed espressioni legate all'umore; oppure *Realistico*.
 - **Ragno procedurale credibile**: otto zampe articolate (coxa, femore, tibia, metatarso) con cinematica inversa a due ossa, andatura a tetrapodi alternati, ombre che rivelano l'arco delle zampe, peluria, pattern del folium, otto occhi, cheliceri e pedipalpi animati.
 - **Motore comportamentale**: macchina a stati con selezione a utilità e 19 stati (idle, cammina, esplora, osserva/insegue il cursore, caccia, attacco, mangia, riposa, dorme, tesse, si arrampica, appeso al filo, pulizia, spavento, fuga, muta, in mano, caduta). Le scelte dipendono da fame, energia, paura, noia, ora del giorno e personalità.
 - **Personalità emergente**: curiosità, aggressività, timidezza, attività, propensione alla caccia, interesse per il cursore e attività notturna vengono calcolate da contatori di eventi reali, non da valori casuali.

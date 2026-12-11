@@ -71,6 +71,11 @@ public final class World {
     // Rendering helpers.
     public internal(set) var activeSilk: (from: Vec2, to: Vec2)?
     var palpPhase = 0.0
+    var lookAngle = 0.0
+    var lookAmount = 0.0
+    var blink = 0.0
+    var blinkTimer = 3.0
+    var blinkT = 0.0
     var chelicerae = 0.0
 
     public init(save: SaveData, terrain: Terrain, config: SimulationConfig = .standard, seed: UInt64? = nil) {
@@ -84,6 +89,8 @@ public final class World {
         let scale = save.settings.spiderScale * save.spider.growth
         targetScale = scale
         body = Locomotion(position: start, heading: rng.range(-.pi, .pi), scale: scale, config: config, seed: save.spider.appearanceSeed)
+        body.rig.legScale = World.legScale(for: save.settings.spiderStyle)
+        body.rig.reset(position: start, heading: body.heading, scale: scale)
         if let bp = save.web, terrain.contains(bp.hub) {
             web = SpiderWeb(blueprint: bp, config: config)
         }
@@ -99,12 +106,54 @@ public final class World {
     public var scale: Double { body.scale }
 
     public var pose: SpiderPose {
-        SpiderPose(position: body.position + body.bodyRoll, heading: body.heading, hipHeight: body.hipHeight,
+        var p = SpiderPose(position: body.position + body.bodyRoll, heading: body.heading, hipHeight: body.hipHeight,
                    elevation: body.elevation, scale: body.scale, abdomenSwing: body.abdomenSwing,
                    legs: body.rig.poses, palpPhase: palpPhase, palpRaise: body.posture.alert * 0.6 + body.posture.frontRaise * 0.4,
                    chelicerae: chelicerae, breathing: simTime, teneral: teneral, premolt: premolt,
                    appearanceSeed: save.spider.appearanceSeed, moltCount: save.spider.moltCount,
                    isExuvia: false, eyesShine: state == .sleeping ? 0.4 : 1)
+        p.style = save.settings.spiderStyle
+        p.expression = expression
+        p.lookAngle = lookAngle
+        p.lookAmount = lookAmount
+        p.blink = blink
+        p.bounce = sin(simTime * 13) * min(body.speed / (90 * max(body.scale, 0.5)), 1)
+        return p
+    }
+
+    var expression: SpiderExpression {
+        switch state {
+        case .sleeping, .molting: return .sleepy
+        case .startled, .escaping, .held, .falling: return .scared
+        case .hunting, .attacking, .chasingCursor: return .focused
+        case .eating: return .happy
+        default:
+            if petGlow > 0.15 { return .happy }
+            if state == .resting { return .sleepy }
+            return fear > 0.35 ? .scared : .neutral
+        }
+    }
+
+    /// Gaze target: prey while hunting, otherwise the cursor when it is near.
+    private func updateGaze(dt: Double) {
+        var target: Vec2?
+        if let idx = insectIndex(targetInsect) { target = insects[idx].position }
+        else if let c = cursorPerceived, c.distance(to: body.position) < 600 * max(body.scale, 0.7) { target = c }
+        var angle = 0.0, amount = 0.0
+        if let t = target {
+            angle = wrapAngle((t - body.position).angle - body.heading).clamped(-1.2, 1.2)
+            amount = 1
+        }
+        lookAngle = damp(lookAngle, angle, rate: 10, dt: dt)
+        lookAmount = damp(lookAmount, amount, rate: 6, dt: dt)
+        // Blink every few seconds (more often when sleepy, never while scared).
+        if blinkTimer <= 0 {
+            blinkTimer = rng.range(2.2, 6) * (state == .resting ? 0.5 : 1)
+            blinkT = 0.16
+        }
+        blinkTimer -= dt
+        blinkT = max(0, blinkT - dt)
+        blink = expression == .scared ? 0 : (blinkT > 0 ? sin(blinkT / 0.16 * .pi) : 0)
     }
 
     public var draglineAnchor: Vec2? { body.draglineAnchor }
@@ -130,12 +179,15 @@ public final class World {
         let old = save.settings
         save.settings = settings
         targetScale = settings.spiderScale * save.spider.growth
-        if old.spiderScale != settings.spiderScale {
+        body.rig.legScale = World.legScale(for: settings.spiderStyle)
+        if old.spiderScale != settings.spiderScale || old.spiderStyle != settings.spiderStyle {
             body.scale = targetScale
             body.rig.reset(position: body.position, heading: body.heading, scale: body.scale)
         }
         if !settings.insectsEnabled { insects.removeAll { $0.isCatchable && !$0.isStuck } }
     }
+
+    public static func legScale(for style: SpiderStyle) -> Double { style == .cute ? 0.85 : 1 }
 
     public func setTerrain(_ t: Terrain) {
         terrain = t
@@ -192,6 +244,7 @@ public final class World {
 
         updateWeb(dt: dt)
         updateAnimationChannels(dt: dt)
+        updateGaze(dt: dt)
         updateExuviae(dt: dt)
 
         save.lastPosition = body.position

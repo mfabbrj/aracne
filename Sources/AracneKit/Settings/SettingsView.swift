@@ -75,6 +75,11 @@ struct SettingsView: View {
     private var appearance: some View {
         page {
             Section {
+                Picker("Stile del ragno", selection: model.binding(\.spiderStyle)) {
+                    Text("Carino (arcade)").tag(SpiderStyle.cute)
+                    Text("Realistico").tag(SpiderStyle.realistic)
+                }
+                .pickerStyle(.segmented)
                 LabeledSlider(title: "Dimensione del ragno", value: model.binding(\.spiderScale), range: 0.6...1.8, format: { "×\(String(format: "%.1f", $0))" })
                 LabeledSlider(title: "Visibilità della ragnatela", value: model.binding(\.webOpacity), range: 0...1, format: { "\(Int($0 * 100)) %" })
                 Toggle("Ombra realistica", isOn: model.binding(\.showShadow))

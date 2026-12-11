@@ -5,6 +5,11 @@ public enum WindowLayerMode: String, Codable, CaseIterable, Sendable {
     case desktop        // lives on the desktop, behind application windows
 }
 
+public enum SpiderStyle: String, Codable, CaseIterable, Sendable {
+    case cute        // arcade: round, big expressive eyes, chubby legs
+    case realistic   // naturalistic: hairs, folium pattern, eight small eyes
+}
+
 public enum EnergyMode: String, Codable, CaseIterable, Sendable {
     case saver, balanced, quality
 
@@ -30,6 +35,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var webOpacity = 0.85             // 0 ... 1
     public var layerMode: WindowLayerMode = .aboveWindows
     public var showShadow = true
+    public var spiderStyle: SpiderStyle = .cute
 
     // Behavior
     public var movementSpeed = 1.0           // 0.5 ... 1.6
@@ -80,6 +86,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         webOpacity = v(.webOpacity, d.webOpacity)
         layerMode = v(.layerMode, d.layerMode)
         showShadow = v(.showShadow, d.showShadow)
+        spiderStyle = v(.spiderStyle, d.spiderStyle)
         movementSpeed = v(.movementSpeed, d.movementSpeed)
         randomAnimationFrequency = v(.randomAnimationFrequency, d.randomAnimationFrequency)
         webBuildingEnabled = v(.webBuildingEnabled, d.webBuildingEnabled)

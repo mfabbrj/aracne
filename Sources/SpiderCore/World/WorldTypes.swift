@@ -60,6 +60,11 @@ public enum WorldEvent: Sendable, Equatable {
     case rareBehavior(String)
 }
 
+/// Facial expression (used by the cute style).
+public enum SpiderExpression: Sendable, Equatable {
+    case neutral, happy, scared, sleepy, focused
+}
+
 /// Full pose of the spider for rendering (all in global desktop coordinates).
 public struct SpiderPose: Sendable {
     public var position: Vec2
@@ -79,6 +84,13 @@ public struct SpiderPose: Sendable {
     public var moltCount: Int
     public var isExuvia: Bool
     public var eyesShine: Double
+    public var style: SpiderStyle = .realistic
+    public var expression: SpiderExpression = .neutral
+    /// Gaze relative to the heading (radians), and how far the pupils travel (0...1).
+    public var lookAngle: Double = 0
+    public var lookAmount: Double = 0
+    public var blink: Double = 0          // 0 open … 1 closed
+    public var bounce: Double = 0         // -1...1 squash & stretch phase × walking speed
 
     public init(position: Vec2, heading: Double, hipHeight: Double, elevation: Double, scale: Double,
                 abdomenSwing: Double, legs: [LegPose], palpPhase: Double, palpRaise: Double, chelicerae: Double,

@@ -97,6 +97,10 @@ Ogni zampa ha un'anatomia nel sistema del corpo (anca, posizione di riposo del p
 - **Modalità fisiche**: a terra, in mano (le zampe si agitano), salto balistico, pendolo sul filo di seta (caduta, poi oscillazione e risalita).
 - **Posture** sovrapponibili: accovacciato prima del balzo, zampe anteriori sollevate, pulizia (zampe I sui cheliceri, zampe IV sull'addome), zampe raccolte nel sonno e nella muta.
 
+## Stili grafici
+
+`SpiderPose.style` sceglie il renderer: `CuteSpiderRenderer` (arcade, predefinito) oppure il renderer realistico. Lo stile arriva dalle impostazioni attraverso `World.pose`, quindi overlay, foto, ritratti, esuvie e icona restano coerenti. Lo stile carino usa anche `expression`, `lookAngle`/`lookAmount` (sguardo verso la preda o il cursore), `blink` e `bounce` (squash & stretch), calcolati nel `World`. Le zampe più corte non sono un trucco grafico: `LegRig.legScale` accorcia ossa e posizioni di riposo, così IK e andatura restano corrette.
+
 ## Motore comportamentale
 
 Macchina a stati con selezione per utilità:

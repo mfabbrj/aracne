@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0] — 2026-12-11
+
+### Aggiunto
+- Stile **Carino (arcade)**, ora predefinito: corpo tondo e paffuto, occhi grandi con pupille che seguono cursore e prede, battito di ciglia, espressioni (felice quando lo accarezzi o mangia, spaventato, assonnato, concentrato a caccia), guance rosate, zampe corte e cicciotte con piedini colorati, contorno e cel shading, squash & stretch camminando. Sei palette; il disegno sull'addome si arricchisce a ogni muta.
+- Impostazioni → Aspetto → "Stile del ragno" per tornare allo stile realistico.
+- Il rig IK accetta un fattore di lunghezza delle zampe, così le zampe più corte restano piantate senza scivolare.
+
 ## [1.0.0] — 2026-12-11
 
 Prima versione.

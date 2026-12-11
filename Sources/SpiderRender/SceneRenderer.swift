@@ -52,14 +52,18 @@ public enum SceneRenderer {
     }
 
     /// Settled standing pose of a spider, for portraits.
-    public static func standingPose(seed: UInt64, moltCount: Int, scale: Double, heading: Double = .pi / 2) -> SpiderPose {
+    public static func standingPose(seed: UInt64, moltCount: Int, scale: Double, heading: Double = .pi / 2, style: SpiderStyle = .cute) -> SpiderPose {
         let loco = Locomotion(position: .zero, heading: heading, scale: scale, seed: seed)
+        loco.rig.legScale = World.legScale(for: style)
+        loco.rig.reset(position: .zero, heading: heading, scale: scale)
         let terrain = Terrain(regions: [Rect(x: -1000, y: -1000, width: 2000, height: 2000)])
         for _ in 0..<40 { loco.update(dt: 1.0 / 30, command: .stop, terrain: terrain, speedMultiplier: 1) }
-        return SpiderPose(position: .zero, heading: heading, hipHeight: loco.hipHeight, elevation: 0, scale: scale,
+        var pose = SpiderPose(position: .zero, heading: heading, hipHeight: loco.hipHeight, elevation: 0, scale: scale,
                           abdomenSwing: 0, legs: loco.rig.poses, palpPhase: 0.6, palpRaise: 0.2, chelicerae: 0,
                           breathing: 0, teneral: 0, premolt: 0, appearanceSeed: seed, moltCount: moltCount,
                           isExuvia: false, eyesShine: 1)
+        pose.style = style
+        return pose
     }
 
     /// Transparent-background image of a pose, centered.

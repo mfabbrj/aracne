@@ -22,7 +22,9 @@ Framework: Swift Testing. Lo script aggiunge i percorsi del plugin di macro nece
 | Rendering | Ritratto opaco con angoli trasparenti; hit test aderente alla sagoma (gli spazi tra le zampe non catturano); tempo per frame; foto; tutti gli insetti e le sagome; esuvia distinta dal ragno vivo |
 | Desktop integration (AppKit) | Finestra overlay trasparente, senza bordi, non attivante, click-through, Spaces, livelli; riconfigurazione; una finestra per display; click-through dinamico sopra e fuori dal ragno; conversione delle coordinate Quartz/AppKit; icona template |
 
-**Risultato attuale: 59 test in 12 suite, tutti superati.**
+| Cute style | Tavola con tutte le palette × espressioni, hit test della sagoma carina, stile ed espressione propagati dal mondo alla posa |
+
+**Risultato attuale: 63 test in 13 suite, tutti superati.**
 
 ## Verifiche manuali eseguite sull'app
 

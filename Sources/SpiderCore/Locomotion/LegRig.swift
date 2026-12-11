@@ -89,6 +89,8 @@ public final class LegRig {
     private var time = 0.0
 
     public private(set) var poses: [LegPose] = []
+    /// Leg length multiplier (shorter, chubbier legs for the cute style).
+    public var legScale: Double = 1
 
     public init(position: Vec2, heading: Double, scale: Double, seed: UInt64 = 1) {
         anatomy = (0..<8).map(LegAnatomy.make)
@@ -102,7 +104,8 @@ public final class LegRig {
     /// Re-plants every foot at its rest position (after teleport, landing, etc.).
     public func reset(position: Vec2, heading: Double, scale: Double) {
         for i in 0..<8 {
-            legs[i] = LegState(foot: position + (anatomy[i].restLocal * scale).rotated(by: heading))
+            let a = anatomy[i]
+            legs[i] = LegState(foot: position + (a.hipLocal * scale + (a.restLocal - a.hipLocal) * (scale * legScale)).rotated(by: heading))
         }
     }
 
@@ -192,7 +195,7 @@ public final class LegRig {
             if airborne > 0 {
                 let n = noise[i].value(h * 2.3 + Double(i))
                 let curl = 0.55 + 0.25 * posture.tuck
-                let free = position + (a.restLocal * (scale * (1 - curl * 0.5))).rotated(by: heading + n * 0.25 * (1 - posture.tuck))
+                let free = position + (a.restLocal * (scale * legScale * (1 - curl * 0.5))).rotated(by: heading + n * 0.25 * (1 - posture.tuck))
                 let freeH = hipHeight * 0.4 + (6 + 4 * n) * scale * (1 - posture.tuck * 0.6)
                 foot = foot.lerp(to: free, airborne)
                 footH = lerp(footH, freeH, airborne)
@@ -202,7 +205,7 @@ public final class LegRig {
             // Posture-controlled legs.
             if posture.frontRaise > 0 && a.pair == 0 {
                 let wave = noise[i].value(h * 1.7) * 0.15
-                let raised = position + (Vec2(a.restLocal.x * 0.85, a.restLocal.y * 0.6) * scale).rotated(by: heading + wave)
+                let raised = position + (Vec2(a.restLocal.x * 0.85, a.restLocal.y * 0.6) * (scale * legScale)).rotated(by: heading + wave)
                 foot = foot.lerp(to: raised, posture.frontRaise)
                 footH = lerp(footH, 16 * scale, posture.frontRaise)
             }
@@ -214,7 +217,7 @@ public final class LegRig {
                 }
             }
             if posture.tuck > 0 && airborne < 0.5 {
-                let tucked = position + (a.restLocal * (scale * 0.62)).rotated(by: heading)
+                let tucked = position + (a.restLocal * (scale * legScale * 0.62)).rotated(by: heading)
                 foot = foot.lerp(to: tucked, posture.tuck * 0.6)
             }
 
@@ -237,8 +240,8 @@ public final class LegRig {
     private func restTarget(_ i: Int, position: Vec2, heading: Double, scale: Double, posture: Posture) -> Vec2 {
         let a = anatomy[i]
         // Crouching spreads the legs slightly; tucking pulls them in.
-        let spread = 1 + posture.crouch * 0.12 - posture.tuck * 0.25
-        return position + (a.restLocal * (scale * spread)).rotated(by: heading)
+        let spread = (1 + posture.crouch * 0.12 - posture.tuck * 0.25) * legScale
+        return position + (a.hipLocal * scale + (a.restLocal - a.hipLocal) * (scale * spread)).rotated(by: heading)
     }
 
     /// Gait coordination: a leg may lift only if its neighbours and its partner group are down.
@@ -281,8 +284,8 @@ public final class LegRig {
     /// Two-bone IK in the vertical plane through hip and foot; the distal bone is split into
     /// tibia + metatarsus with a slight bend so the leg reads as articulated.
     private func solve(_ a: LegAnatomy, hip: Vec2, hipH: Double, foot: Vec2, footH: Double, heading: Double, scale: Double, planted: Bool) -> LegPose {
-        let f1 = a.femur * scale
-        let f2 = (a.tibia + a.metatarsus) * scale
+        let f1 = a.femur * scale * legScale
+        let f2 = (a.tibia + a.metatarsus) * scale * legScale
         var flat = foot - hip
         var d = flat.length
         let dirH = d > 1e-6 ? flat / d : Vec2.fromAngle(heading + a.side * 1.5)
@@ -317,6 +320,7 @@ public final class LegRig {
         // Ankle (tibia/metatarsus joint), slightly below the straight line.
         let ratio = a.tibia / (a.tibia + a.metatarsus)
         let anklePos = knee.lerp(to: footP, ratio) + perp * (f2 * 0.04)
+        _ = ratio
         let ankleH = max(lerp(kneeH, fh, ratio) - f2 * 0.06, fh + 0.6 * scale)
 
         return LegPose(hip: Joint(hip, hipH), knee: Joint(knee, kneeH), ankle: Joint(anklePos, ankleH),
