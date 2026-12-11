@@ -179,6 +179,22 @@ Per compilare bastano i Command Line Tools di Xcode. I comandi sono quelli della
 
 ---
 
+## Inspiration · Ispirazione
+
+**English.** Aracne was inspired by *Desk Spider*, the desktop spider app: the idea of a small pet that lives on the desktop, spins webs, hunts insects and reacts to the cursor comes from there. Aracne is an independent project, not affiliated with it: code, graphics, animations, behaviour engine and interface were all written from scratch, and no assets or code from the original app are used.
+
+Other sources of inspiration:
+- **The myth of Arachne** (Ovid, *Metamorphoses*): the weaver who challenged Athena and was turned into a spider. Hence the name.
+- **Real spiders**, orb weavers above all: the order in which a web is built (anchor lines, frame, radials, sticky spiral), the safety line, molting and the shed skin, the zigzag *stabilimentum* some species weave into their webs, egg sacs and *ballooning*, the way spiderlings fly away on a silk thread.
+- **Classic desktop pets and virtual pets**: a companion that keeps you company while you work, has needs, grows and remembers what happened.
+
+**Italiano.** Aracne è ispirata a *Desk Spider*, l'app con il ragno sul desktop: da lì viene l'idea di un piccolo animale che vive sulla scrivania, tesse ragnatele, caccia insetti e reagisce al cursore. Aracne è un progetto indipendente, senza legami con quell'app: codice, grafica, animazioni, motore comportamentale e interfaccia sono stati scritti da zero, e non usa risorse o codice dell'app originale.
+
+Altre fonti di ispirazione:
+- **Il mito di Aracne** (Ovidio, *Metamorfosi*): la tessitrice che sfidò Atena e fu trasformata in ragno. Da qui il nome.
+- **I ragni veri**, soprattutto quelli che tessono tele circolari: l'ordine di costruzione della tela (fili di ancoraggio, cornice, raggi, spirale adesiva), il filo di sicurezza, la muta con la vecchia pelle lasciata a terra, lo *stabilimentum* a zig-zag che alcune specie intrecciano nella tela, i sacchi di uova e il *ballooning*, il volo dei ragnetti appesi a un filo di seta.
+- **I classici animaletti da desktop e i pet virtuali**: un compagno che ti fa compagnia mentre lavori, ha dei bisogni, cresce e si ricorda di quello che è successo.
+
 ## Documentation · Documentazione
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): architecture, data model, rendering
